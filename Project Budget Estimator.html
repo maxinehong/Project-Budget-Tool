@@ -1,0 +1,1346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HCDSB Budget Estimator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<style>
+/* Halton Catholic DSB colours: blue, orange and green on white, clean sans-serif type. */
+:root {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f4f8;
+  --ink: #2c3440;
+  --muted: #67717e;
+  --line: #e3e7ec;
+  --sign: #5a7fa3;
+  --sign-ink: #ffffff;
+  --leaf: #f0f4f8;
+  --leaf-line: #dfe6ed;
+  --leaf-ink: #3d5a74;
+  --serA: #6d8fb0;
+  --serB: #a9c48a;
+  --accent: #d9a56a;
+  --brand-orange: #d99c5c;
+  --brand-blue: #6489ad;
+  --brand-green: #9bb57c;
+  --good: #5b7d45;
+  --warn: #9a6a12;
+  --warn-bg: #fbf5ec;
+  --bad: #c03434;
+  --font: "Source Sans 3", "Segoe UI", Arial, sans-serif;
+  --r: 8px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+h1, h2, h3 { font-family: var(--font); text-wrap: balance; margin: 0; letter-spacing: .01em; }
+.wrap { max-width: 1320px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+
+.masthead { border-bottom: 1px solid var(--line); padding: 22px 0 18px; }
+.masthead .wrap { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.masthead h1 { font-size: clamp(30px, 4.5vw, 44px); font-weight: 700; line-height: 1; }
+.masthead p { margin: 6px 0 0; max-width: 64ch; color: var(--muted); }
+.mast-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.pdf-btn { background: var(--sign); color: var(--sign-ink); border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 700; font-size: 14px; }
+.pdf-btn:hover { opacity: .9; }
+.pdf-btn:disabled { opacity: .5; cursor: not-allowed; }
+.sign-plate { background: var(--leaf); color: var(--leaf-ink); border: 1px solid var(--leaf-line); border-radius: 6px; padding: 4px 10px; font-weight: 600; font-size: 14px; }
+
+.layout { display: flex; flex-direction: column; gap: 20px; padding-block: 20px; }
+.inputs { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .inputs { grid-template-columns: minmax(0, 1fr); } }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); min-width: 0; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding: 12px 16px; background: var(--leaf); color: var(--leaf-ink); border-bottom: 1px solid var(--leaf-line); border-radius: var(--r) var(--r) 0 0; }
+.panel-head h2 { font-size: 21px; font-weight: 600; }
+.panel-head .hint { color: var(--leaf-ink); opacity: .85; font-size: 13px; }
+.panel-body { padding: 14px 16px 16px; }
+
+/* Data file bar */
+.databar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.databar .status { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1 1 360px; }
+.databar .status b { font-weight: 700; }
+.databar .status small { display: block; color: var(--muted); font-size: 13px; }
+.light { width: 10px; height: 10px; border-radius: 50%; flex: none; margin-top: 6px; background: var(--muted); }
+.light.ok { background: var(--good); }
+.light.warn { background: #d49a2a; }
+.light.bad { background: var(--bad); }
+.databar .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px; }
+@media (max-width: 640px) { .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); } }
+.grid2 label, .grid3 label, .field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; min-width: 0; }
+label small, .field small { color: var(--muted); font-size: 12px; }
+.full { grid-column: 1 / -1; }
+
+input, select { font: inherit; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%; min-width: 0; }
+select { background-color: var(--leaf); border-color: var(--leaf-line); color: var(--leaf-ink); }
+input[type="number"] { text-align: right; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--sign); outline-offset: 1px; }
+input:disabled, select:disabled { opacity: .55; }
+.field-unit { position: relative; }
+.field-unit span { position: absolute; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; pointer-events: none; }
+.field-unit.pre input { padding-left: 20px; text-align: left; }
+.field-unit.pre span { left: 9px; }
+.field-unit.post input { padding-right: 26px; }
+.field-unit.post span { right: 9px; }
+
+button { font: inherit; cursor: pointer; }
+.btn { background: transparent; border: 1px solid var(--sign); color: var(--sign); border-radius: 6px; padding: 5px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.btn:hover { background: var(--sign); color: var(--sign-ink); }
+.btn.solid { background: var(--sign); color: var(--sign-ink); }
+.btn.solid:hover { opacity: .9; }
+.btn:disabled { opacity: .5; cursor: not-allowed; background: transparent; color: var(--sign); }
+.btn.solid:disabled { background: var(--sign); color: var(--sign-ink); }
+.btn.danger { border-color: var(--line); color: var(--bad); padding: 2px 9px; font-size: 12px; }
+.btn.danger:hover { background: var(--bad); border-color: var(--bad); color: #fff; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); }
+.seg button { background: transparent; border: 0; color: var(--muted); padding: 5px 12px; font-size: 13px; font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--sign); color: var(--sign-ink); }
+.seg.wide { display: flex; }
+.seg.wide button { flex: 1; padding: 6px 12px; }
+
+/* Results */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); }
+@media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { background: var(--surface); padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.kpi.hero { background: var(--leaf); }
+.kpi .k-label { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.kpi.hero .k-label { color: var(--leaf-ink); }
+.kpi .k-val { font-size: clamp(24px, 3vw, 34px); font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
+.kpi .k-sub { font-size: 13px; color: var(--muted); }
+.verdict { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); font-size: 16px; line-height: 1.55; }
+.verdict p { margin: 0; }
+.verdict p + p { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; vertical-align: 2px; }
+.pill.good { color: var(--good); } .pill.fair { color: var(--warn); } .pill.low { color: var(--bad); }
+
+.chart-box { position: relative; }
+.chart-box svg { display: block; width: 100%; height: auto; overflow: visible; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; padding: 0 0 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .sw-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--serA); }
+.legend .sw-hollow { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--serA); }
+.legend .sw-line { width: 18px; height: 0; border-top: 3px solid var(--accent); }
+.legend .sw-band { width: 18px; height: 10px; background: var(--leaf); border: 1px solid var(--leaf-line); }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.12); z-index: 5; white-space: nowrap; }
+.tip b { display: block; }
+.note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.empty { color: var(--muted); padding: 24px 8px; text-align: center; }
+
+.tbl-scroll { overflow-x: auto; }
+table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.data th, table.data td { padding: 7px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+table.data .l { text-align: left; }
+table.data td.notes { max-width: 240px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+table.data thead th { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+table.data tr.muted td { color: var(--muted); }
+table.data tr.ok td:first-child { color: var(--good); }
+table.data tr.err td { color: var(--bad); }
+table.data tr.skip td { color: var(--muted); }
+.tbl-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.tbl-tools input { max-width: 280px; }
+
+.locked { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: var(--warn-bg); border: 1px solid #efe1cb; border-radius: 6px; padding: 10px 12px; font-size: 14px; margin-bottom: 14px; }
+.form-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+.msg { font-size: 14px; }
+.msg.err { color: var(--bad); }
+.msg.ok { color: var(--good); }
+.steps { margin: 0 0 12px; padding-left: 20px; font-size: 14px; }
+.steps li { margin-bottom: 4px; }
+
+.method { columns: 2 320px; column-gap: 32px; font-size: 14px; }
+.method p { margin: 0 0 10px; break-inside: avoid; }
+footer { color: var(--muted); font-size: 13px; padding-block: 0 32px; }
+
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 8px; font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.2); z-index: 20; max-width: calc(100vw - 32px); }
+.toast[hidden] { display: none; }
+[hidden] { display: none !important; }
+
+/* Edit-data view and tidy-ups */
+button.sign-plate { cursor: pointer; }
+button.sign-plate:hover { border-color: var(--sign); }
+.mast-right .btn { padding: 7px 14px; font-size: 14px; }
+.quiet-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; color: var(--muted); padding: 8px 12px; background: var(--warn-bg); border: 1px solid #efe1cb; border-radius: var(--r); }
+.linkish { background: none; border: 0; padding: 0; color: var(--sign); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+details.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: var(--r); }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "▸"; color: var(--sign); transition: transform .15s; }
+details.fold[open] > summary::before { transform: rotate(90deg); }
+details.fold > summary h2 { font-size: 19px; font-weight: 600; }
+details.fold > summary:hover { background: var(--surface-2); }
+details.fold[open] > summary { border-bottom: 1px solid var(--line); border-radius: var(--r) var(--r) 0 0; }
+.edit-mode .masthead { background: var(--surface-2); }
+
+/* Board branding */
+.brandbar { display: flex; height: 4px; opacity: .75; }
+.brandbar span { flex: 1; }
+.brandbar span:nth-child(1) { background: var(--brand-orange); }
+.brandbar span:nth-child(2) { background: var(--brand-blue); }
+.brandbar span:nth-child(3) { background: var(--brand-green); }
+.masthead { background: var(--surface); padding: 18px 0 16px; }
+.brand { display: flex; align-items: center; gap: 14px 22px; flex-wrap: wrap; min-width: 0; }
+.brand img { height: 64px; width: auto; display: block; }
+.wordmark { font-weight: 700; line-height: .95; letter-spacing: .01em; font-size: 24px; }
+.wordmark .w-o { color: var(--brand-orange); }
+.wordmark .w-b { color: var(--brand-blue); }
+.wordmark small { display: block; color: var(--brand-green); font-size: 11.5px; letter-spacing: .09em; margin-top: 4px; }
+.titles { border-left: 2px solid var(--line); padding-left: 22px; min-width: 0; }
+@media (max-width: 640px) { .titles { border-left: 0; padding-left: 0; } }
+.dept { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-orange); margin-bottom: 2px; }
+.masthead h1 { font-size: clamp(26px, 3.6vw, 36px); color: var(--ink); }
+.masthead p { font-size: 15px; }
+.panel-head { border-left: 3px solid #b7c9da; }
+.panel-head h2 { font-weight: 600; font-size: 20px; }
+.kpi.hero { background: var(--leaf); border-top: 3px solid #e6c39a; }
+.kpi .k-val { font-weight: 600; }
+.kpi.hero .k-val { color: var(--leaf-ink); }
+.edit-mode .masthead { background: var(--surface); }
+.edit-mode .dept::after { content: " · Data editing"; color: var(--muted); }
+details.fold > summary h2 { font-weight: 600; }
+
+/* Step-by-step flow */
+.stepnav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.sn { display: flex; align-items: center; gap: 10px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; color: var(--muted); min-width: 0; position: relative; overflow: hidden; }
+.sn::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: transparent; }
+.sn:disabled { opacity: .5; cursor: default; }
+.sn:not(:disabled):hover { border-color: var(--leaf-line); background: var(--surface-2); }
+.sn-num { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+.sn-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.sn-name { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.sn-val { font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sn.done .sn-num { background: var(--leaf); color: var(--leaf-ink); border-color: var(--leaf-line); }
+.sn.done::after { background: #c6d6e5; }
+.sn.current { border-color: var(--sign); color: var(--leaf-ink); }
+.sn.current .sn-num { background: var(--sign); color: var(--sign-ink); border-color: var(--sign); }
+.sn.current::after { background: var(--accent); }
+@media (max-width: 900px) {
+  .stepnav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .sn { justify-content: center; padding: 8px 4px; }
+  .sn-text { display: none; }
+  .sn.current .sn-text { display: none; }
+}
+
+.wizard { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 26px 26px 20px; min-height: 420px; overflow: hidden; touch-action: pan-y; }
+@media (max-width: 640px) { .wizard { padding: 18px 16px 16px; } }
+.step { display: flex; flex-direction: column; gap: 18px; }
+.q-num { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--brand-orange); }
+.q h2 { font-size: clamp(22px, 3vw, 28px); font-weight: 600; margin-top: 2px; }
+.q p { margin: 4px 0 0; color: var(--muted); }
+@keyframes inRight { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+@keyframes inLeft { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .step.in-right { animation: inRight .28s ease-out; }
+  .step.in-left { animation: inLeft .28s ease-out; }
+}
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.tiles.small { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.tiles.big { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.tile { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; color: var(--ink); transition: border-color .15s, background .15s, transform .15s; min-width: 0; }
+.tiles.small .tile { padding: 11px 14px; }
+.tiles.big .tile { padding: 26px 20px; }
+.tiles.big .t-title { font-size: 22px; }
+.tile:hover { border-color: var(--sign); background: var(--surface-2); }
+@media (prefers-reduced-motion: no-preference) { .tile:hover { transform: translateY(-1px); } }
+.tile[aria-pressed="true"] { border-color: var(--sign); background: var(--leaf); box-shadow: inset 0 0 0 1px var(--sign); }
+.tile.faint .t-title { color: var(--muted); }
+.t-title { font-weight: 600; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+.t-sub { font-size: 13px; color: var(--muted); }
+
+.step-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.btn.ghost { border-color: transparent; color: var(--sign); }
+.btn.ghost:hover { background: var(--surface-2); color: var(--sign); border-color: var(--line); }
+.btn.big { padding: 9px 20px; font-size: 15px; }
+
+.details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 640px) { .details { grid-template-columns: minmax(0, 1fr); } }
+.detail-card { border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+.d-label { font-size: 18px; font-weight: 600; }
+.d-help { margin: 0; color: var(--muted); font-size: 14px; }
+.stepper { display: flex; align-items: stretch; max-width: 240px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.stepper button { width: 52px; background: var(--surface-2); border: 0; font-size: 22px; color: var(--sign); }
+.stepper button:hover { background: var(--leaf); }
+.stepper input { border: 0; border-radius: 0; text-align: center; font-size: 22px; font-weight: 600; padding: 10px 6px; background: var(--surface); }
+.seg.big button { padding: 12px; font-size: 15px; }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-top: 4px; overflow-x: auto; }
+.tabs [role=tab] { background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.tabs [role=tab][aria-selected="true"] { color: var(--leaf-ink); border-bottom-color: var(--accent); }
+.tabs [role=tab]:hover { color: var(--ink); }
+.tabpanel { padding-top: 4px; }
+
+/* Cue-card deck */
+.deck { position: relative; isolation: isolate; margin-bottom: 30px; }
+.deck::before, .deck::after { content: ""; position: absolute; left: 18px; right: 18px; bottom: -13px; height: 60px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; z-index: -1; box-shadow: 0 6px 16px rgba(40,55,70,.06); transition: opacity .25s; }
+.deck::after { left: 38px; right: 38px; bottom: -26px; z-index: -2; background: #eceff3; }
+.deck[data-left="1"]::after, .deck[data-left="0"]::after, .deck[data-left="0"]::before { opacity: 0; }
+.wizard { border-radius: 14px; box-shadow: 0 1px 2px rgba(40,55,70,.05), 0 10px 30px rgba(40,55,70,.08); }
+.step:focus { outline: none; }
+@keyframes cardIn { from { opacity: 0; transform: translateX(70px) rotate(1.2deg) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes cardBack { from { opacity: 0; transform: translateX(-70px) rotate(-1.2deg) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes shake { 0%,100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .step.in-right { animation: cardIn .32s cubic-bezier(.2,.8,.2,1); }
+  .step.in-left { animation: cardBack .32s cubic-bezier(.2,.8,.2,1); }
+  .tiles.shake { animation: shake .3s; }
+}
+.next-wrap { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.kbd-hint { font-size: 13px; color: var(--muted); }
+.kbd-hint kbd { font: inherit; font-size: 12px; font-weight: 600; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 6px; background: var(--surface-2); color: var(--ink); }
+@media (hover: none) { .kbd-hint { display: none; } }
+.btn.waiting { opacity: .45; }
+</style>
+</head>
+<body>
+
+<div class="brandbar" aria-hidden="true"><span></span><span></span><span></span></div>
+<header class="masthead">
+  <div class="wrap">
+    <div class="brand">
+      <img id="logo" alt="Halton Catholic District School Board" hidden>
+      <div id="wordmark" class="wordmark"><span class="w-o">HALTON</span> <span class="w-b">CATHOLIC</span><small>DISTRICT SCHOOL BOARD</small></div>
+      <div class="titles">
+        <div class="dept">Facilities Services</div>
+        <h1 id="pageTitle">Project Budget Estimator</h1>
+        <p id="pageSub">Estimate the pre-tax cost of a facilities project, based on what similar jobs have cost in past invoices.</p>
+      </div>
+    </div>
+    <div class="mast-right">
+      <button type="button" class="sign-plate" id="plate" title="Where the invoice data comes from">—</button>
+      <button type="button" class="btn" id="editBtn">Edit data</button>
+      <button type="button" class="btn" id="backBtn" hidden>← Back to estimates</button>
+      <button type="button" class="pdf-btn" id="pdfBtn">Download PDF</button>
+    </div>
+  </div>
+</header>
+
+<!-- ================= ESTIMATES (managers) ================= -->
+<main class="wrap" id="viewEstimate">
+  <div class="layout">
+
+    <div class="quiet-note" id="dataNote" hidden>
+      <span id="dataNoteText"></span>
+      <button type="button" class="linkish" id="dataNoteBtn">Load latest data</button>
+    </div>
+
+    <nav class="stepnav" id="stepnav" aria-label="Estimate steps"></nav>
+
+    <div class="deck" id="deck"><div class="wizard" id="wizard">
+
+      <section class="step" tabindex="-1" data-step="0" aria-labelledby="q0">
+        <div class="q"><span class="q-num">Step 1 of 6</span><h2 id="q0">Who is the project manager?</h2><p>This narrows the school list on the next card. Optional, so you can press Next to skip.</p></div>
+        <div class="tiles" id="tilesManager"></div>
+        <div class="step-foot"><span></span><div class="next-wrap"><span class="kbd-hint">Press <kbd>Space</kbd> for next</span><button type="button" class="btn solid big" data-next>Next →</button></div></div>
+      </section>
+
+      <section class="step" tabindex="-1" data-step="1" aria-labelledby="q1" hidden>
+        <div class="q"><span class="q-num">Step 2 of 6</span><h2 id="q1">Which school is it for?</h2><p id="q1sub"></p></div>
+        <div class="tiles small" id="tilesSchool"></div>
+        <div class="step-foot"><button type="button" class="btn ghost" data-back>← Back</button><div class="next-wrap"><span class="kbd-hint">Press <kbd>Space</kbd> for next</span><button type="button" class="btn solid big" data-next>Next →</button></div></div>
+      </section>
+
+      <section class="step" tabindex="-1" data-step="2" aria-labelledby="q2" hidden>
+        <div class="q"><span class="q-num">Step 3 of 6</span><h2 id="q2">What kind of work is it?</h2></div>
+        <div class="tiles big" id="tilesCat"></div>
+        <div class="step-foot"><button type="button" class="btn ghost" data-back>← Back</button><div class="next-wrap"><span class="kbd-hint">Press <kbd>Space</kbd> for next</span><button type="button" class="btn solid big" data-next>Next →</button></div></div>
+      </section>
+
+      <section class="step" tabindex="-1" data-step="3" aria-labelledby="q3" hidden>
+        <div class="q"><span class="q-num">Step 4 of 6</span><h2 id="q3">Which project type?</h2><p>The number shows how many past invoices each estimate is based on.</p></div>
+        <div class="tiles" id="tilesType"></div>
+        <div class="step-foot"><button type="button" class="btn ghost" data-back>← Back</button><div class="next-wrap"><span class="kbd-hint">Press <kbd>Space</kbd> for next</span><button type="button" class="btn solid big" data-next>Next →</button></div></div>
+      </section>
+
+      <section class="step" tabindex="-1" data-step="4" aria-labelledby="q4" hidden>
+        <div class="q"><span class="q-num">Step 5 of 6</span><h2 id="q4">A few details</h2></div>
+        <div class="details">
+          <div class="detail-card">
+            <div class="d-label">How many units?</div>
+            <p class="d-help" id="unitsHelp">Rooms, doors, classrooms, etc. Use 1 for a whole project.</p>
+            <div class="stepper">
+              <button type="button" id="unitsMinus" aria-label="One fewer unit">−</button>
+              <input id="selUnits" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="Number of units">
+              <button type="button" id="unitsPlus" aria-label="One more unit">+</button>
+            </div>
+          </div>
+          <div class="detail-card">
+            <div class="d-label">Is asbestos present?</div>
+            <p class="d-help" id="asbHint">If yes, the asbestos premium is added.</p>
+            <div class="seg wide big" role="group" aria-label="Asbestos present">
+              <button type="button" id="asbN" aria-pressed="true">No</button>
+              <button type="button" id="asbY" aria-pressed="false">Yes</button>
+            </div>
+          </div>
+        </div>
+        <div class="step-foot"><button type="button" class="btn ghost" data-back>← Back</button><div class="next-wrap"><span class="kbd-hint">Press <kbd>Space</kbd> for the estimate</span><button type="button" class="btn solid big" id="seeEstimate" data-next>See estimate →</button></div></div>
+      </section>
+
+      <section class="step" tabindex="-1" data-step="5" aria-labelledby="q5" hidden>
+        <div class="q"><span class="q-num">Step 6 of 6</span><h2 id="q5">Estimate</h2><p id="estSummary"></p></div>
+        <div class="kpis" id="kpis"></div>
+        <div class="verdict" id="verdict"></div>
+
+        <div class="tabs" role="tablist" aria-label="More detail">
+          <button type="button" role="tab" id="tabChart" aria-selected="true" data-tab="chart">Chart</button>
+          <button type="button" role="tab" id="tabInv" aria-selected="false" data-tab="inv"><span id="invSummary">Invoices</span></button>
+          <button type="button" role="tab" id="tabHow" aria-selected="false" data-tab="how">How it's calculated</button>
+        </div>
+        <div class="tabpanel" data-panel="chart">
+          <div class="legend">
+            <span><span class="sw-dot"></span>Past invoice</span>
+            <span><span class="sw-hollow"></span>Asbestos job (not used in base)</span>
+            <span><span class="sw-line"></span>Typical cost</span>
+            <span><span class="sw-band"></span>Likely range</span>
+          </div>
+          <div class="chart-box" id="chart"></div>
+          <p class="note">Each dot is one past invoice, shown as cost per unit in today's dollars.</p>
+        </div>
+        <div class="tabpanel tbl-scroll" data-panel="inv" hidden><table class="data" id="invTable"></table></div>
+        <div class="tabpanel method" data-panel="how" hidden>
+          <p><b>Per-unit cost.</b> Each invoice's total is divided by its number of units, so a $9,000 invoice for 3 classrooms counts as $3,000 per classroom.</p>
+          <p><b>Today's dollars.</b> Older invoices are raised by the yearly cost increase (<span class="inflTxt">3%</span>) for each year since they were issued.</p>
+          <p><b>Typical cost.</b> The middle value (median) of all past per-unit costs for that project type. Unlike an average, one unusually big or small job can't drag it far off.</p>
+          <p><b>Likely range.</b> With 4 or more invoices, the middle half of past jobs (25th to 75th percentile). With 2–3 invoices, the lowest to highest. With 1, there's no range.</p>
+          <p><b>Asbestos.</b> Jobs marked as asbestos are left out of the base cost, since they cost more. If you say asbestos is present, the asbestos premium (<span class="asbTxt">15.9%</span>) is added on top.</p>
+          <p><b>Estimated total.</b> Typical per-unit cost × number of units × asbestos premium (if any). All figures are pre-tax.</p>
+          <p><b>Confidence.</b> Good with 6 or more invoices, Fair with 3–5, Low with 1–2.</p>
+          <p><b>Old spreadsheet method</b>, shown for comparison: average each year's per-unit costs, average those yearly figures, then add 4% (5% for Doors).</p>
+        </div>
+
+        <div class="step-foot"><button type="button" class="btn ghost" data-back>← Change details</button><button type="button" class="btn" id="newEstimate">Start a new estimate</button></div>
+      </section>
+
+    </div></div>
+  </div>
+</main>
+
+<!-- ================= EDIT DATA (tucked away) ================= -->
+<main class="wrap" id="viewEdit" hidden>
+  <div class="layout">
+
+    <div class="databar" role="region" aria-label="Invoice data file">
+      <div class="status"><span class="light" id="dataLight"></span><div><b id="dataTitle">Loading…</b><small id="dataSub"></small></div></div>
+      <div class="actions">
+        <button type="button" class="btn" id="reopenBtn" hidden>Reopen</button>
+        <button type="button" class="btn solid" id="openBtn">Open data file</button>
+        <button type="button" class="btn" id="retryBtn" hidden>Retry save</button>
+        <button type="button" class="btn" id="downloadBtn">Download data file</button>
+      </div>
+      <input type="file" id="fileInput" accept=".xlsx,.xls" hidden>
+    </div>
+
+    <!-- ADD ONE -->
+    <section class="panel" aria-labelledby="add-h" id="addPanel">
+      <div class="panel-head"><h2 id="add-h">Add an invoice</h2><span class="hint">Managers' estimates update straight away</span></div>
+      <div class="panel-body">
+        <div class="locked" id="addLocked"><span>Open the shared data file first, so new invoices are saved for everyone.</span><button type="button" class="btn solid" data-open>Open data file</button></div>
+        <div class="grid3">
+          <label>Category<select id="addCat"></select></label>
+          <label>Project type<select id="addType"></select></label>
+          <label id="newTypeWrap" hidden>New project type name<input id="addNewType" type="text" placeholder="e.g. Library Painting"></label>
+          <label>Year<input id="addYear" type="number" min="1990" step="1" inputmode="numeric"></label>
+          <label>Number of units<input id="addUnits" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
+          <label>Invoice total (pre-tax)<div class="field-unit pre"><span>$</span><input id="addTotal" type="text" inputmode="decimal" placeholder="0.00"></div></label>
+          <div class="field">Asbestos?
+            <div class="seg wide" role="group" aria-label="Asbestos on this invoice">
+              <button type="button" id="addAsbN" aria-pressed="true">No</button>
+              <button type="button" id="addAsbY" aria-pressed="false">Yes</button>
+            </div>
+          </div>
+          <label>School <small>optional</small><select id="addSchool"></select></label>
+          <label>Vendor <small>optional</small><input id="addVendor" type="text"></label>
+          <label>Notes <small>optional</small><input id="addNotes" type="text"></label>
+        </div>
+        <div class="form-foot">
+          <button type="button" class="btn solid" id="addBtn">Add invoice</button>
+          <span class="msg" id="addMsg" role="status"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADD MANY -->
+    <section class="panel" aria-labelledby="imp-h">
+      <div class="panel-head"><h2 id="imp-h">Add many invoices from a spreadsheet</h2><span class="hint">Excel (.xlsx) or CSV</span></div>
+      <div class="panel-body">
+        <ol class="steps">
+          <li>Download the template and fill in one invoice per row. Project types must match the names on its second tab.</li>
+          <li>Choose the filled-in file below. You'll see a preview before anything is added.</li>
+        </ol>
+        <div class="form-foot" style="margin-top:0">
+          <button type="button" class="btn" id="tplBtn">Download template</button>
+          <button type="button" class="btn solid" id="impBtn">Choose file…</button>
+          <input type="file" id="impInput" accept=".xlsx,.xls,.csv" hidden>
+          <span class="msg" id="impMsg" role="status"></span>
+        </div>
+        <div id="impPreview" hidden>
+          <div class="tbl-scroll" style="margin-top:14px"><table class="data" id="impTable"></table></div>
+          <div class="form-foot">
+            <button type="button" class="btn solid" id="impConfirm">Add invoices</button>
+            <button type="button" class="btn" id="impCancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ALL INVOICES -->
+    <section class="panel" aria-labelledby="all-h">
+      <div class="panel-head"><h2 id="all-h">All invoices</h2><span class="hint">Search to find and fix mistakes</span></div>
+      <div class="panel-body">
+        <div class="tbl-tools">
+          <input id="search" type="search" placeholder="Search school, vendor, type, year…" aria-label="Search invoices">
+          <span class="note" id="tblCount" style="margin:0"></span>
+        </div>
+        <div class="tbl-scroll"><table class="data" id="allTable"></table></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="panel" aria-labelledby="as-h">
+      <div class="panel-head"><h2 id="as-h">Settings</h2><span class="hint">Apply to every estimate</span></div>
+      <div class="panel-body grid2">
+        <label>Yearly cost increase
+          <div class="field-unit post"><input id="setInfl" type="number" min="0" max="25" step="0.5"><span>%</span></div>
+          <small>Older invoices are raised by this much per year so they compare fairly with today's prices.</small>
+        </label>
+        <label>Asbestos premium
+          <div class="field-unit post"><input id="setAsb" type="number" min="0" max="200" step="0.5"><span>%</span></div>
+          <small>Added on top when asbestos is present.</small>
+        </label>
+        <p class="note full" id="setNote"></p>
+      </div>
+    </section>
+
+  </div>
+</main>
+<footer class="wrap" id="footer">Halton Catholic District School Board · Facilities Services · For internal use. Estimates are a preliminary budgeting guide based on past invoices, not a quote.</footer>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+const SEED = {"invoices":[{"category":"Doors","type":"Door Repairs","year":2026,"units":1,"total":6985.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0001"},{"category":"Doors","type":"Door Hardware & Lock Systems","year":2026,"units":1,"total":7489.76,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0002"},{"category":"Doors","type":"Interior Door Replacement","year":2026,"units":1,"total":9999.63,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0003"},{"category":"Doors","type":"Interior Door Replacement","year":2026,"units":1,"total":9998.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0004"},{"category":"Doors","type":"Exterior Door & Frame Replacement","year":2026,"units":1,"total":4415.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0005"},{"category":"Doors","type":"Door & Frame Replacement","year":2026,"units":1,"total":4940.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0006"},{"category":"Doors","type":"Door & Frame Replacement","year":2026,"units":1,"total":8975.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0007"},{"category":"Doors","type":"Door & Frame Replacement","year":2026,"units":1,"total":7980.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0008"},{"category":"Doors","type":"Interior Door Replacement","year":2025,"units":1,"total":4149.04,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0009"},{"category":"Doors","type":"Door Hardware & Lock Systems","year":2025,"units":1,"total":2765.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0010"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2025,"units":1,"total":13306.75,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0011"},{"category":"Doors","type":"Door & Frame Replacement","year":2025,"units":1,"total":13300.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0012"},{"category":"Doors","type":"Door & Frame Replacement","year":2025,"units":1,"total":12300.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0013"},{"category":"Doors","type":"Interior Door Replacement","year":2025,"units":1,"total":2349.5,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0014"},{"category":"Doors","type":"Interior Door Replacement","year":2025,"units":1,"total":9445.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0015"},{"category":"Doors","type":"Interior Door Replacement","year":2024,"units":1,"total":9645.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0016"},{"category":"Doors","type":"Door Hardware & Lock Systems","year":2024,"units":1,"total":4150.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0017"},{"category":"Doors","type":"Interior Door Replacement","year":2024,"units":1,"total":8850.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0018"},{"category":"Doors","type":"Interior Door Replacement","year":2024,"units":1,"total":4150.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0019"},{"category":"Doors","type":"Interior Door Replacement","year":2024,"units":1,"total":27345.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0020"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2023,"units":1,"total":7773.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0021"},{"category":"Doors","type":"Exterior Door & Frame Replacement","year":2023,"units":1,"total":7078.61,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0022"},{"category":"Doors","type":"Door & Frame Replacement","year":2023,"units":1,"total":9640.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0023"},{"category":"Doors","type":"Interior Door Replacement","year":2023,"units":1,"total":11806.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0024"},{"category":"Doors","type":"Door Hardware & Lock Systems","year":2023,"units":1,"total":7055.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0025"},{"category":"Doors","type":"Door Hardware & Lock Systems","year":2023,"units":1,"total":980.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0026"},{"category":"Doors","type":"Door Hardware & Lock Systems","year":2023,"units":1,"total":1880.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0027"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2023,"units":1,"total":4400.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0028"},{"category":"Doors","type":"Door & Frame Replacement","year":2023,"units":1,"total":6550.81,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0029"},{"category":"Doors","type":"Interior Door Replacement","year":2023,"units":1,"total":4775.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0030"},{"category":"Doors","type":"Interior Door Replacement","year":2023,"units":1,"total":2750.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0031"},{"category":"Doors","type":"Door Repairs","year":2023,"units":1,"total":2495.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0032"},{"category":"Doors","type":"Interior Door Replacement","year":2022,"units":1,"total":9430.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0033"},{"category":"Doors","type":"Door Hardware & Lock Systems","year":2022,"units":1,"total":1295.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0034"},{"category":"Doors","type":"Exterior Door & Frame Replacement","year":2022,"units":1,"total":22479.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0035"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2022,"units":1,"total":3150.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0036"},{"category":"Doors","type":"Interior Door Replacement","year":2021,"units":1,"total":6520.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0037"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2021,"units":1,"total":23152.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0038"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2021,"units":1,"total":10950.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0039"},{"category":"Doors","type":"Interior Door Replacement","year":2021,"units":1,"total":8440.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0040"},{"category":"Doors","type":"Door Repairs","year":2021,"units":1,"total":1550.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0041"},{"category":"Doors","type":"Door Repairs","year":2021,"units":1,"total":1550.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0042"},{"category":"Doors","type":"Interior Door Replacement","year":2021,"units":1,"total":6470.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0043"},{"category":"Doors","type":"Door Repairs","year":2021,"units":1,"total":1221.5,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0044"},{"category":"Doors","type":"Door Repairs","year":2021,"units":1,"total":3150.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0045"},{"category":"Doors","type":"Interior Door Replacement","year":2021,"units":1,"total":4389.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0046"},{"category":"Doors","type":"Door Repairs","year":2021,"units":1,"total":1221.5,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0047"},{"category":"Doors","type":"Interior Door Replacement","year":2021,"units":1,"total":4389.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0048"},{"category":"Doors","type":"Interior Door Replacement","year":2021,"units":1,"total":6520.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0049"},{"category":"Doors","type":"Interior Door Replacement","year":2021,"units":1,"total":6470.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0050"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2021,"units":1,"total":7200.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0051"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2021,"units":1,"total":6000.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0052"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2021,"units":1,"total":7200.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0053"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2021,"units":1,"total":7200.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0054"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2021,"units":1,"total":10800.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0055"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2021,"units":1,"total":4800.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0056"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2021,"units":1,"total":7200.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0057"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2021,"units":1,"total":7200.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0058"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2021,"units":1,"total":1200.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0059"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2021,"units":1,"total":9600.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0060"},{"category":"Doors","type":"Door Repairs","year":2021,"units":1,"total":1550.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0061"},{"category":"Doors","type":"Door Repairs","year":2021,"units":1,"total":1221.5,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0062"},{"category":"Doors","type":"Automatic / Accessibility Door Systems","year":2021,"units":1,"total":1550.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0063"},{"category":"Doors","type":"Exterior Door & Frame Replacement","year":2021,"units":1,"total":4389.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0064"},{"category":"Painting","type":"Gymnasium Painting","year":2026,"units":1,"total":7995.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0065"},{"category":"Painting","type":"Asbestos Painting","year":2026,"units":1,"total":9735.0,"asbestos":"Y","school":"","vendor":"","notes":"","id":"INV-0066"},{"category":"Painting","type":"Exterior Painting","year":2026,"units":1,"total":74900.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0067"},{"category":"Painting","type":"General Painting","year":2026,"units":1,"total":9100.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0068"},{"category":"Painting","type":"Library Painting","year":2026,"units":1,"total":30635.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0069"},{"category":"Painting","type":"Stairwell Painting","year":2026,"units":1,"total":13655.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0070"},{"category":"Painting","type":"General Painting","year":2025,"units":1,"total":8900.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0071"},{"category":"Painting","type":"General Painting","year":2025,"units":1,"total":7200.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0072"},{"category":"Painting","type":"General Painting","year":2025,"units":1,"total":18995.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0073"},{"category":"Painting","type":"Playground Painting","year":2025,"units":1,"total":6721.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0074"},{"category":"Painting","type":"Interior Room Painting","year":2025,"units":1,"total":30800.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0075"},{"category":"Painting","type":"Interior Room Painting","year":2025,"units":1,"total":55875.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0076"},{"category":"Painting","type":"Door & Frame Painting","year":2025,"units":1,"total":9900.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0077"},{"category":"Painting","type":"Door & Frame Painting","year":2025,"units":1,"total":8825.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0078"},{"category":"Painting","type":"Door & Frame Painting","year":2025,"units":1,"total":9800.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0079"},{"category":"Painting","type":"General Painting","year":2025,"units":1,"total":9000.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0080"},{"category":"Painting","type":"General Painting","year":2025,"units":1,"total":9895.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0081"},{"category":"Painting","type":"Parking Lot Line Painting","year":2024,"units":1,"total":600.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0082"},{"category":"Painting","type":"Parking Lot Line Painting","year":2024,"units":1,"total":1195.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0083"},{"category":"Painting","type":"Interior Room Painting","year":2023,"units":1,"total":9997.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0084"},{"category":"Painting","type":"Interior Room Painting","year":2023,"units":1,"total":2450.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0085"},{"category":"Painting","type":"Door & Frame Painting","year":2023,"units":1,"total":8690.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0086"},{"category":"Painting","type":"Stairwell Painting","year":2023,"units":1,"total":6885.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0087"},{"category":"Painting","type":"Interior Room Painting","year":2023,"units":5,"total":9925.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0088"},{"category":"Painting","type":"Interior Room Painting","year":2023,"units":1,"total":8140.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0089"},{"category":"Painting","type":"Interior Room Painting","year":2023,"units":4,"total":9400.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0090"},{"category":"Painting","type":"Interior Room Painting","year":2023,"units":2,"total":9700.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0091"},{"category":"Painting","type":"Library Painting","year":2023,"units":1,"total":4885.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0092"},{"category":"Painting","type":"Interior Room Painting","year":2023,"units":1,"total":6400.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0093"},{"category":"Painting","type":"Parking Lot Line Painting","year":2023,"units":1,"total":5700.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0094"},{"category":"Painting","type":"Interior Room Painting","year":2023,"units":1,"total":48100.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0095"},{"category":"Painting","type":"Gymnasium Painting","year":2023,"units":1,"total":10995.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0096"},{"category":"Painting","type":"Library Painting","year":2023,"units":1,"total":9600.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0097"},{"category":"Painting","type":"Parking Lot Line Painting","year":2023,"units":1,"total":2650.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0098"},{"category":"Painting","type":"Playground Painting","year":2023,"units":1,"total":5150.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0099"},{"category":"Painting","type":"General Painting","year":2023,"units":1,"total":9000.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0100"},{"category":"Painting","type":"General Painting","year":2023,"units":1,"total":9000.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0101"},{"category":"Painting","type":"General Painting","year":2023,"units":1,"total":9700.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0102"},{"category":"Painting","type":"Library Painting","year":2023,"units":1,"total":4375.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0103"},{"category":"Painting","type":"Exterior Painting","year":2023,"units":1,"total":52000.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0104"},{"category":"Painting","type":"Interior Room Painting","year":2023,"units":1,"total":4000.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0105"},{"category":"Painting","type":"Interior Room Painting","year":2023,"units":1,"total":4000.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0106"},{"category":"Painting","type":"Library Painting","year":2022,"units":1,"total":3800.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0107"},{"category":"Painting","type":"Gymnasium Painting","year":2022,"units":1,"total":9960.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0108"},{"category":"Painting","type":"Parking Lot Line Painting","year":2022,"units":1,"total":1306.8,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0109"},{"category":"Painting","type":"Parking Lot Line Painting","year":2022,"units":1,"total":843.75,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0110"},{"category":"Painting","type":"Door & Frame Painting","year":2022,"units":1,"total":4140.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0111"},{"category":"Painting","type":"Interior Room Painting","year":2022,"units":1,"total":4276.8,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0112"},{"category":"Painting","type":"Interior Room Painting","year":2022,"units":1,"total":4032.85,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0113"},{"category":"Painting","type":"Interior Room Painting","year":2022,"units":1,"total":4897.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0114"},{"category":"Painting","type":"Interior Room Painting","year":2022,"units":1,"total":7700.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0115"},{"category":"Painting","type":"Stage Painting","year":2022,"units":1,"total":3995.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0116"},{"category":"Painting","type":"Interior Room Painting","year":2022,"units":3,"total":8795.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0117"},{"category":"Painting","type":"Exterior Painting","year":2022,"units":1,"total":50949.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0118"},{"category":"Painting","type":"Interior Room Painting","year":2022,"units":1,"total":5600.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0119"},{"category":"Painting","type":"Door & Frame Painting","year":2022,"units":1,"total":22479.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0120"},{"category":"Painting","type":"Parking Lot Line Painting","year":2022,"units":1,"total":1895.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0121"},{"category":"Painting","type":"Playground Painting","year":2022,"units":1,"total":4900.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0122"},{"category":"Painting","type":"Playground Painting","year":2022,"units":1,"total":1540.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0123"},{"category":"Painting","type":"Interior Room Painting","year":2022,"units":1,"total":4600.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0124"},{"category":"Painting","type":"Library Painting","year":2022,"units":1,"total":4499.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0125"},{"category":"Flooring","type":"Gym Floor Replacement","year":2026,"units":1,"total":61500.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0126"},{"category":"Flooring","type":"Classroom Flooring","year":2026,"units":3,"total":53950.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0127"},{"category":"Flooring","type":"ACM removal","year":2026,"units":2,"total":2380.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0128"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2026,"units":1,"total":17983.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0129"},{"category":"Flooring","type":"Classroom Flooring","year":2026,"units":1,"total":20000.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0130"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2026,"units":1,"total":46195.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0131"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2025,"units":1,"total":41580.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0132"},{"category":"Flooring","type":"Classroom Flooring","year":2025,"units":1,"total":28715.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0133"},{"category":"Flooring","type":"Office flooring","year":2025,"units":1,"total":28375.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0134"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2025,"units":1,"total":49500.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0135"},{"category":"Flooring","type":"Gym Floor Refinish/Repair","year":2025,"units":1,"total":4500.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0136"},{"category":"Flooring","type":"Ceramic Tile","year":2025,"units":1,"total":2494.8,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0137"},{"category":"Flooring","type":"Gym Floor Refinish/Repair","year":2025,"units":1,"total":491.25,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0138"},{"category":"Flooring","type":"Vestibule Flooring","year":2025,"units":1,"total":2400.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0139"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2025,"units":1,"total":46325.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0140"},{"category":"Flooring","type":"Classroom Flooring","year":2025,"units":2,"total":16750.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0141"},{"category":"Flooring","type":"Classroom Flooring","year":2025,"units":6,"total":41880.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0142"},{"category":"Flooring","type":"Office flooring","year":2025,"units":1,"total":8250.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0143"},{"category":"Flooring","type":"Office flooring","year":2025,"units":1,"total":9388.63,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0144"},{"category":"Flooring","type":"Floor repair","year":2025,"units":3,"total":4255.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0145"},{"category":"Flooring","type":"Abatement small area","year":2025,"units":2,"total":7228.5,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0146"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2025,"units":1,"total":43505.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0147"},{"category":"Flooring","type":"Office flooring","year":2025,"units":1,"total":4809.25,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0148"},{"category":"Flooring","type":"Classroom Flooring","year":2024,"units":5,"total":52870.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0149"},{"category":"Flooring","type":"Gym Floor Replacement","year":2024,"units":1,"total":49450.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0150"},{"category":"Flooring","type":"Abatement small area","year":2024,"units":2,"total":15017.7,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0151"},{"category":"Flooring","type":"Abatement large area","year":2024,"units":1,"total":49607.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0152"},{"category":"Flooring","type":"Gym Floor Refinish/Repair","year":2024,"units":1,"total":2133.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0153"},{"category":"Flooring","type":"Classroom Flooring","year":2024,"units":7,"total":73331.5,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0154"},{"category":"Flooring","type":"Classroom Flooring","year":2024,"units":3,"total":41865.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0155"},{"category":"Flooring","type":"Abatement per class","year":2024,"units":3,"total":52410.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0156"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2024,"units":1,"total":22985.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0157"},{"category":"Flooring","type":"Abatement large area","year":2024,"units":1,"total":24139.06,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0158"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2024,"units":1,"total":14401.85,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0159"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2023,"units":1,"total":8010.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0160"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2023,"units":1,"total":39153.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0161"},{"category":"Flooring","type":"Office flooring","year":2023,"units":3,"total":25000.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0162"},{"category":"Flooring","type":"Office flooring","year":2023,"units":1,"total":7110.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0163"},{"category":"Flooring","type":"Classroom Flooring","year":2023,"units":3,"total":19600.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0164"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2023,"units":1,"total":9690.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0165"},{"category":"Flooring","type":"Classroom Flooring","year":2023,"units":1,"total":9980.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0166"},{"category":"Flooring","type":"Floor repair","year":2023,"units":1,"total":1590.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0167"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2023,"units":1,"total":38385.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0168"},{"category":"Flooring","type":"Office flooring","year":2023,"units":1,"total":15808.93,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0169"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2023,"units":1,"total":12400.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0170"},{"category":"Flooring","type":"Office flooring","year":2023,"units":1,"total":8990.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0171"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2023,"units":1,"total":19500.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0172"},{"category":"Flooring","type":"Gym Floor Replacement","year":2023,"units":1,"total":61500.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0173"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2023,"units":1,"total":27290.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0174"},{"category":"Flooring","type":"Office flooring","year":2022,"units":1,"total":11554.01,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0175"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2022,"units":1,"total":24359.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0176"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2022,"units":1,"total":13000.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0177"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2022,"units":1,"total":28990.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0178"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2022,"units":1,"total":24318.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0179"},{"category":"Flooring","type":"Office flooring","year":2022,"units":1,"total":9812.04,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0180"},{"category":"Flooring","type":"Classroom Flooring","year":2022,"units":1,"total":7350.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0181"},{"category":"Flooring","type":"Office flooring","year":2022,"units":1,"total":4990.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0182"},{"category":"Flooring","type":"Office flooring","year":2021,"units":1,"total":5655.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0183"},{"category":"Flooring","type":"Gym Floor Replacement","year":2021,"units":1,"total":22129.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0184"},{"category":"Flooring","type":"Full Area Flooring replacement","year":2021,"units":1,"total":15915.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0185"},{"category":"Landscaping","type":"Turf & Sod Rehabilitation","year":2026,"units":1,"total":55885.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0186"},{"category":"Landscaping","type":"Playground Equipment & Structures","year":2026,"units":1,"total":22550.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0187"},{"category":"Landscaping","type":"Fencing & Site Security","year":2026,"units":1,"total":14900.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0188"},{"category":"Landscaping","type":"Playground Equipment & Structures","year":2026,"units":1,"total":35425.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0189"},{"category":"Landscaping","type":"Fencing & Site Security","year":2026,"units":1,"total":27577.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0190"},{"category":"Landscaping","type":"Snow & Ice Control","year":2025,"units":1,"total":1430486.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0191"},{"category":"Landscaping","type":"Snow & Ice Control","year":2025,"units":1,"total":255000.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0192"},{"category":"Landscaping","type":"Snow & Ice Control","year":2025,"units":1,"total":40920.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0193"},{"category":"Landscaping","type":"General Site Repairs","year":2025,"units":1,"total":18200.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0194"},{"category":"Landscaping","type":"Turf & Sod Rehabilitation","year":2025,"units":2,"total":13900.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0195"},{"category":"Landscaping","type":"Site & Drainage Repairs","year":2025,"units":1,"total":2500.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0196"},{"category":"Landscaping","type":"Site & Drainage Repairs","year":2025,"units":1,"total":19400.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0197"},{"category":"Landscaping","type":"Playground Equipment & Structures","year":2025,"units":1,"total":8650.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0198"},{"category":"Landscaping","type":"Playground Equipment & Structures","year":2025,"units":1,"total":4650.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0199"},{"category":"Landscaping","type":"Playground Equipment & Structures","year":2025,"units":1,"total":4650.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0200"},{"category":"Landscaping","type":"Site & Drainage Repairs","year":2025,"units":1,"total":33275.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0201"},{"category":"Landscaping","type":"Grounds Restoration & Landscaping","year":2025,"units":1,"total":52550.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0202"},{"category":"Landscaping","type":"Playground Surface & Maintenance","year":2025,"units":1,"total":6721.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0203"},{"category":"Landscaping","type":"Turf & Sod Rehabilitation","year":2025,"units":1,"total":8970.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0204"},{"category":"Landscaping","type":"Grounds Restoration & Landscaping","year":2025,"units":1,"total":42500.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0205"},{"category":"Landscaping","type":"Grounds Restoration & Landscaping","year":2025,"units":1,"total":2250.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0206"},{"category":"Landscaping","type":"Grounds Restoration & Landscaping","year":2025,"units":1,"total":88275.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0207"},{"category":"Landscaping","type":"Grounds Restoration & Landscaping","year":2025,"units":1,"total":3580.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0208"},{"category":"Landscaping","type":"Site & Drainage Repairs","year":2025,"units":1,"total":8925.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0209"},{"category":"Landscaping","type":"Grounds Restoration & Landscaping","year":2025,"units":1,"total":8150.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0210"},{"category":"Landscaping","type":"Snow & Ice Control","year":2024,"units":1,"total":49060.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0211"},{"category":"Landscaping","type":"Snow & Ice Control","year":2024,"units":1,"total":583520.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0212"},{"category":"Landscaping","type":"Snow & Ice Control","year":2024,"units":1,"total":312365.2,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0213"},{"category":"Landscaping","type":"Snow & Ice Control","year":2024,"units":1,"total":60456.8,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0214"},{"category":"Landscaping","type":"Playground Surface & Maintenance","year":2024,"units":1,"total":19125.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0215"},{"category":"Landscaping","type":"Playground Surface & Maintenance","year":2024,"units":1,"total":15428.58,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0216"},{"category":"Landscaping","type":"Playground Surface & Maintenance","year":2024,"units":1,"total":16800.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0217"},{"category":"Landscaping","type":"Playground Equipment & Structures","year":2024,"units":1,"total":6500.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0218"},{"category":"Landscaping","type":"Grounds Restoration & Landscaping","year":2024,"units":1,"total":22075.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0219"},{"category":"Landscaping","type":"Site & Drainage Repairs","year":2024,"units":1,"total":3519.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0220"},{"category":"Landscaping","type":"Fencing & Site Security","year":2024,"units":1,"total":8825.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0221"},{"category":"Landscaping","type":"Grounds Restoration & Landscaping","year":2024,"units":1,"total":11950.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0222"},{"category":"Landscaping","type":"Signage & Site Amenities","year":2024,"units":1,"total":1820.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0223"},{"category":"Landscaping","type":"Signage & Site Amenities","year":2024,"units":1,"total":1533.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0224"},{"category":"Landscaping","type":"Grounds Restoration & Landscaping","year":2024,"units":1,"total":143079.7,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0225"},{"category":"Landscaping","type":"Snow & Ice Control","year":2023,"units":1,"total":364729.6,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0226"},{"category":"Landscaping","type":"Snow & Ice Control","year":2023,"units":1,"total":533820.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0227"},{"category":"Landscaping","type":"Snow & Ice Control","year":2023,"units":1,"total":49060.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0228"},{"category":"Landscaping","type":"Snow & Ice Control","year":2023,"units":1,"total":75571.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0229"},{"category":"Landscaping","type":"Playground Surface & Maintenance","year":2023,"units":1,"total":39078.75,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0230"},{"category":"Landscaping","type":"Playground Surface & Maintenance","year":2023,"units":1,"total":36000.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0231"},{"category":"Landscaping","type":"Playground Surface & Maintenance","year":2023,"units":1,"total":33515.98,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0232"},{"category":"Landscaping","type":"Playground Surface & Maintenance","year":2023,"units":1,"total":13850.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0233"},{"category":"Landscaping","type":"Playground Surface & Maintenance","year":2023,"units":1,"total":4900.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0234"},{"category":"Landscaping","type":"Fencing & Site Security","year":2023,"units":1,"total":2250.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0235"},{"category":"Landscaping","type":"General Site Repairs","year":2023,"units":1,"total":8180.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0236"},{"category":"Landscaping","type":"Signage & Site Amenities","year":2023,"units":1,"total":2280.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0237"},{"category":"Landscaping","type":"Playground Equipment & Structures","year":2023,"units":1,"total":5250.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0238"},{"category":"Landscaping","type":"Playground Surface & Maintenance","year":2023,"units":1,"total":9675.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0239"},{"category":"Landscaping","type":"Playground Surface & Maintenance","year":2023,"units":1,"total":2650.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0240"},{"category":"Landscaping","type":"Playground Surface & Maintenance","year":2023,"units":1,"total":3250.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0241"},{"category":"Landscaping","type":"Playground Surface & Maintenance","year":2023,"units":1,"total":8575.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0242"},{"category":"Landscaping","type":"Grounds Restoration & Landscaping","year":2023,"units":1,"total":96250.25,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0243"},{"category":"Landscaping","type":"Grounds Restoration & Landscaping","year":2023,"units":1,"total":34603.94,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0244"},{"category":"Landscaping","type":"Grounds Restoration & Landscaping","year":2023,"units":1,"total":75400.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0245"},{"category":"Landscaping","type":"Playground Surface & Maintenance","year":2023,"units":1,"total":18000.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0246"},{"category":"Landscaping","type":"Playground Surface & Maintenance","year":2023,"units":1,"total":20874.0,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0247"},{"category":"Landscaping","type":"Playground Surface & Maintenance","year":2023,"units":1,"total":26328.75,"asbestos":"N","school":"","vendor":"","notes":"","id":"INV-0248"}],"types":[{"category":"Flooring","type":"Full Area Flooring replacement"},{"category":"Flooring","type":"Classroom Flooring"},{"category":"Flooring","type":"Gym Floor Refinish/Repair"},{"category":"Flooring","type":"Gym Floor Replacement"},{"category":"Flooring","type":"ACM removal"},{"category":"Flooring","type":"Office flooring"},{"category":"Flooring","type":"Floor repair"},{"category":"Flooring","type":"Vestibule Flooring"},{"category":"Flooring","type":"Abatement small area"},{"category":"Flooring","type":"Abatement large area"},{"category":"Flooring","type":"Abatement per class"},{"category":"Landscaping","type":"Fencing & Site Security"},{"category":"Landscaping","type":"General Site Repairs"},{"category":"Landscaping","type":"Grounds Restoration & Landscaping"},{"category":"Landscaping","type":"Playground Equipment & Structures"},{"category":"Landscaping","type":"Playground Surface & Maintenance"},{"category":"Landscaping","type":"Signage & Site Amenities"},{"category":"Landscaping","type":"Site & Drainage Repairs"},{"category":"Landscaping","type":"Snow & Ice Control"},{"category":"Landscaping","type":"Turf & Sod Rehabilitation"},{"category":"Painting","type":"Interior Room Painting"},{"category":"Painting","type":"Gymnasium Painting"},{"category":"Painting","type":"Door & Frame Painting"},{"category":"Painting","type":"Parking Lot Line Painting"},{"category":"Painting","type":"Playground Painting"},{"category":"Painting","type":"Stairwell Painting"},{"category":"Painting","type":"Exterior Painting"},{"category":"Painting","type":"General Painting"},{"category":"Doors","type":"Automatic / Accessibility Door Systems"},{"category":"Doors","type":"Door & Frame Replacement"},{"category":"Doors","type":"Door Hardware & Lock Systems"},{"category":"Doors","type":"Door Repairs"},{"category":"Doors","type":"Exterior Door & Frame Replacement"},{"category":"Doors","type":"Interior Door Replacement"},{"category":"Painting","type":"Asbestos Painting"},{"category":"Painting","type":"Library Painting"},{"category":"Painting","type":"Stage Painting"},{"category":"Flooring","type":"Ceramic Tile"}],"managers":[{"manager":"Brad","schools":["St. Kateri Tekakwitha CSS","Guardian Angels CES","Our Lady of Fatima CES","St. Veronica CES"]},{"manager":"Codie","schools":["Bishop P.F. reding CSS","Holy Trinity CSS","Our Lady of Victory CES","St. Anthony of Padua CES","St. Peter CES","Holy Rosary (M) CES","Holy Family CES","Our Lady of Peace CES","St. Andrew CES","St. Cecilia CES","St. Marguerite d\u2019Youville CES","St. Michael CES"]},{"manager":"Fred","schools":["Assumption CSS","St. Thomas Aquinas CSS","Ascension CES","Holy Rosary (Burlington) CES","St. John CES","St. Patrick CES","St. Paul CES","St. Raphael CES","St. Dominic CES","St. Luke CES","St. Nicholas CES","St. Vincent CES"]},{"manager":"Graeme","schools":["Corpus Christi CSS","Notre Dame CSS","Sacred Heart of Jesus CES","St. Anne CES","St. Christopher CES","St. Elizabeth Seton CES","Canadian Martyrs CES","St. Gabriel CES","St. Mark CES","St. Timothy CES"]},{"manager":"Ross","schools":["St. Francis Xavier CSS","Lumen Christi CES","Queen of Heaven CES","St. Benedict CES","St. Josephine Bakhita CES","St. Scholastice CES","Christ the King CSS","Holy Cross CES","St. Brigid CES","St. Catherine of Alexandria CES","St. Francis of Assisi CES","St. Joseph CES"]},{"manager":"Troy","schools":["St. Ignatius of Loyola CSS","St. Bernadette CES","St. Gregory the Great CES","St. Joan of Arc CES","St. John Paul II CES","St. Mary CES","St. Matthew CES","St. Teresa of Calcutta CES"]}],"settings":{"inflation":0.03,"asbestos":0.159}};
+const CAT_ORDER = ["Painting", "Doors", "Flooring", "Landscaping"];
+const NEW_TYPE = "__new__";
+const HAS_FS = typeof window.showOpenFilePicker === "function";
+const $ = id => document.getElementById(id);
+
+// ---------- state ----------
+const state = {
+  data: clone(SEED),
+  source: "builtin",        // builtin | file (saved in place) | upload (must download to save)
+  handle: null,
+  fileName: "",
+  pending: { adds: [], dels: [], types: [], settings: null },
+  saving: false, saveError: "", savedAt: null, skipped: 0,
+  sel: { manager: "", school: "", cat: "", type: "", units: 1, asb: false },
+  query: "", step: 0, done: {},
+  importRows: null,
+};
+
+function clone(x) { return JSON.parse(JSON.stringify(x)); }
+const norm = s => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = v => (v < 0 ? "-$" : "$") + Math.round(Math.abs(v)).toLocaleString("en-CA");
+const money2 = v => "$" + Number(v).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const thisYear = () => Math.max(new Date().getFullYear(), ...state.data.invoices.map(i => i.year));
+const editable = () => state.source !== "builtin";
+const pendingCount = () => state.pending.adds.length + state.pending.dels.length + state.pending.types.length + (state.pending.settings ? 1 : 0);
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 3800);
+}
+
+// ---------- lookups ----------
+function categories() {
+  const set = new Set(state.data.types.map(t => t.category));
+  return [...CAT_ORDER.filter(c => set.has(c)), ...[...set].filter(c => !CAT_ORDER.includes(c)).sort()];
+}
+function typesIn(cat) { return state.data.types.filter(t => t.category === cat).map(t => t.type); }
+function findType(name) { const n = norm(name); return state.data.types.find(t => norm(t.type) === n); }
+function allSchools() { return [...new Set(state.data.managers.flatMap(m => m.schools))].sort((a, b) => a.localeCompare(b)); }
+function countByType() { const m = {}; for (const i of state.data.invoices) m[i.type] = (m[i.type] || 0) + 1; return m; }
+
+// ---------- estimate ----------
+function perUnit(i) { return i.total / Math.max(1, i.units); }
+function adjusted(i) { const s = state.data.settings; return perUnit(i) * Math.pow(1 + s.inflation, Math.max(0, thisYear() - i.year)); }
+function quantile(sorted, q) {
+  const pos = (sorted.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+function estimate(type) {
+  const rows = state.data.invoices.filter(i => i.type === type);
+  const clean = rows.filter(i => i.asbestos !== "Y");
+  const base = clean.length ? clean : rows;
+  const vals = base.map(adjusted).sort((a, b) => a - b);
+  const n = vals.length;
+  const out = { rows, base, n, asbExcluded: rows.length - base.length };
+  if (!n) return out;
+  out.typical = quantile(vals, 0.5);
+  if (n >= 4) { out.lo = quantile(vals, 0.25); out.hi = quantile(vals, 0.75); }
+  else if (n >= 2) { out.lo = vals[0]; out.hi = vals[n - 1]; }
+  out.conf = n >= 6 ? "good" : n >= 3 ? "fair" : "low";
+  // old spreadsheet method: average of yearly averages, plus 4% (Doors 5%)
+  const byYear = {};
+  for (const i of rows) (byYear[i.year] = byYear[i.year] || []).push(perUnit(i));
+  const yearly = Object.values(byYear).map(a => a.reduce((s, v) => s + v, 0) / a.length);
+  const cat = findType(type)?.category;
+  out.old = yearly.reduce((s, v) => s + v, 0) / yearly.length * (cat === "Doors" ? 1.05 : 1.04);
+  return out;
+}
+
+// ---------- rendering: selectors ----------
+function fillSelect(sel, items, value, placeholder) {
+  sel.innerHTML = (placeholder ? `<option value="">${esc(placeholder)}</option>` : "") +
+    items.map(it => typeof it === "string" ? `<option>${esc(it)}</option>` : `<option value="${esc(it.value)}">${esc(it.label)}</option>`).join("");
+  const vals = [...sel.options].map(o => o.value);
+  sel.value = vals.includes(value) ? value : (vals[0] ?? "");
+  return sel.value;
+}
+const STEPS = ["Manager", "School", "Category", "Project type", "Details", "Estimate"];
+function canReach(n) { return n <= 2 || (n === 3 && !!state.sel.cat) || (n >= 4 && !!state.sel.type); }
+function stepValue(n) {
+  const s = state.sel;
+  return [s.manager || (state.done[0] ? "Any" : ""), s.school || (state.done[1] ? "Any" : ""), s.cat, s.type,
+    state.done[4] || state.step === 5 ? `${s.units} unit${s.units === 1 ? "" : "s"}${s.asb ? " · asbestos" : ""}` : "", ""][n];
+}
+function tile(value, title, sub, selected, extra = "") {
+  return `<button type="button" class="tile${extra}" data-value="${esc(value)}" aria-pressed="${selected}"><span class="t-title">${esc(title)}</span>${sub ? `<span class="t-sub">${sub}</span>` : ""}</button>`;
+}
+function renderProjectSelectors() {
+  const s = state.sel, counts = countByType();
+  // progress bar
+  $("stepnav").innerHTML = STEPS.map((name, n) => {
+    const cls = n === state.step ? "current" : canReach(n) && (n < state.step || stepValue(n)) ? "done" : "";
+    return `<button type="button" class="sn ${cls}" data-go="${n}" ${canReach(n) ? "" : "disabled"} ${n === state.step ? 'aria-current="step"' : ""}><span class="sn-num">${n + 1}</span><span class="sn-text"><span class="sn-name">${name}</span><span class="sn-val">${esc(stepValue(n)) || "&nbsp;"}</span></span></button>`;
+  }).join("");
+  // step 1: manager
+  $("tilesManager").innerHTML = state.data.managers.map(m => tile(m.manager, m.manager, `${m.schools.length} schools`, s.manager === m.manager)).join("");
+  // step 2: school
+  const schools = s.manager ? (state.data.managers.find(m => m.manager === s.manager)?.schools || []) : allSchools();
+  $("q1sub").textContent = (s.manager ? `${s.manager}'s schools. ` : "") + "Used on the PDF. It doesn't change the estimate. Optional, so you can press Next to skip.";
+  $("tilesSchool").innerHTML = schools.map(x => tile(x, x, "", s.school === x)).join("");
+  // step 3: category
+  $("tilesCat").innerHTML = categories().map(c => {
+    const ts = typesIn(c), n = ts.reduce((a, t) => a + (counts[t] || 0), 0);
+    return tile(c, c, `${ts.length} project types · ${n} invoices`, s.cat === c);
+  }).join("");
+  // step 4: project type
+  $("q3").textContent = s.cat ? `Which type of ${s.cat.toLowerCase()} project?` : "Which project type?";
+  $("tilesType").innerHTML = typesIn(s.cat).slice().sort((a, b) => (counts[b] || 0) - (counts[a] || 0) || a.localeCompare(b))
+    .map(t => tile(t, t, counts[t] ? `${counts[t]} past invoice${counts[t] === 1 ? "" : "s"}` : "No invoices yet", s.type === t, counts[t] ? "" : " faint")).join("");
+  // step 5: details
+  if (document.activeElement !== $("selUnits")) $("selUnits").value = s.units;
+  $("asbN").setAttribute("aria-pressed", String(!s.asb));
+  $("asbY").setAttribute("aria-pressed", String(s.asb));
+  $("asbHint").textContent = s.asb ? `The asbestos premium (${pct(state.data.settings.asbestos)}) will be added.` : "If yes, the asbestos premium is added.";
+  // step 6 summary line
+  $("estSummary").textContent = [s.type, s.school || (s.manager ? `${s.manager}'s schools` : ""), `${s.units} unit${s.units === 1 ? "" : "s"}`, s.asb ? "asbestos present" : "no asbestos"].filter(Boolean).join(" · ");
+  $("pdfBtn").hidden = state.step !== 5 || location.hash === "#edit";
+  // Next buttons: "Skip" when nothing chosen on optional cards, disabled until a choice on required ones
+  const nb = n => document.querySelector(`#wizard .step[data-step="${n}"] [data-next]`);
+  nb(0).textContent = s.manager ? "Next →" : "Skip →";
+  nb(1).textContent = s.school ? "Next →" : "Skip →";
+  nb(2).classList.toggle("waiting", !s.cat); nb(3).classList.toggle("waiting", !s.type);
+  $("deck").dataset.left = String(Math.min(2, 5 - state.step));
+  // show only the current step
+  document.querySelectorAll("#wizard .step").forEach(el => (el.hidden = Number(el.dataset.step) !== state.step));
+}
+function goTo(n, dir) {
+  if (n < 0 || n > 5 || !canReach(n)) return;
+  const from = state.step;
+  for (let k = from; k < n; k++) state.done[k] = true;
+  state.step = n;
+  renderProjectSelectors();
+  const el = document.querySelector(`#wizard .step[data-step="${n}"]`);
+  el.classList.remove("in-left", "in-right"); void el.offsetWidth;
+  el.classList.add((dir ?? (n >= from ? 1 : -1)) > 0 ? "in-right" : "in-left");
+  el.focus({ preventScroll: true });
+  const top = $("stepnav").getBoundingClientRect().top;
+  if (top < 0) window.scrollBy({ top: top - 12, behavior: "smooth" });
+  saveSel();
+}
+function nextStep() {
+  const n = state.step;
+  if (n >= 5) return;
+  if (n === 2 && !state.sel.cat) return nudge();
+  if (n === 3 && !state.sel.type) return nudge();
+  if (n === 4) renderResults();
+  goTo(n + 1, 1);
+}
+function nudge() { // gentle shake when Next is pressed before choosing
+  const el = document.querySelector(`#wizard .step[data-step="${state.step}"] .tiles`);
+  if (!el) return; el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+}
+// keyboard: Space / Enter / → for next card, ← for previous
+document.addEventListener("keydown", e => {
+  if (location.hash === "#edit" || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target.closest("input, textarea, select, button, a, [contenteditable]")) return;
+  if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") { e.preventDefault(); nextStep(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); goTo(state.step - 1, -1); }
+});
+const pct = v => (Math.round(v * 1000) / 10) + "%";
+
+function renderSettings() {
+  const st = state.data.settings;
+  if (document.activeElement !== $("setInfl")) $("setInfl").value = Math.round(st.inflation * 1000) / 10;
+  if (document.activeElement !== $("setAsb")) $("setAsb").value = Math.round(st.asbestos * 1000) / 10;
+  document.querySelectorAll(".inflTxt").forEach(el => (el.textContent = pct(st.inflation)));
+  document.querySelectorAll(".asbTxt").forEach(el => (el.textContent = pct(st.asbestos)));
+  $("setNote").textContent = editable() ? "Changes here are saved to the data file for everyone." : "Changes here only last until you close this page. Open the data file to save them for everyone.";
+}
+
+// ---------- rendering: results ----------
+function renderResults() {
+  const s = state.sel, e = estimate(s.type);
+  const mult = s.asb ? 1 + state.data.settings.asbestos : 1;
+  const units = Math.max(1, s.units || 1);
+  const yr = thisYear();
+  if (!s.type || !e.n) {
+    $("kpis").innerHTML = kpi("Estimated total", "—", "No past invoices yet", true) + kpi("Likely range", "—", "") + kpi("Per unit", "—", "") + kpi("Based on", "0 invoices", "");
+    $("verdict").innerHTML = s.type ? `<p>There are no past invoices for <b>${esc(s.type)}</b> yet, so there's nothing to base an estimate on. Add one in <b>Add an invoice</b> below.</p>` : `<p>Pick a project type to see an estimate.</p>`;
+    $("pdfBtn").disabled = true;
+    renderChart(e); return;
+  }
+  $("pdfBtn").disabled = false;
+  const total = e.typical * units * mult;
+  const range = e.lo != null ? `${money(e.lo * units * mult)} – ${money(e.hi * units * mult)}` : "—";
+  const confLabel = { good: "Good", fair: "Fair", low: "Low" }[e.conf];
+  $("kpis").innerHTML =
+    kpi("Estimated total", money(total), `Pre-tax, ${units} unit${units === 1 ? "" : "s"}${s.asb ? ", with asbestos" : ""}`, true) +
+    kpi("Likely range", range, e.n >= 4 ? "Middle half of past jobs" : e.n >= 2 ? "Lowest to highest past job" : "Only one invoice, so no range") +
+    kpi("Per unit", money(e.typical * mult), `Typical, in ${yr} dollars`) +
+    kpi("Based on", `${e.n} invoice${e.n === 1 ? "" : "s"}`, `<span class="pill ${e.conf}">${confLabel} confidence</span>`);
+  let p1 = `Based on <b>${e.n}</b> past <b>${esc(s.type)}</b> invoice${e.n === 1 ? "" : "s"}, a typical job costs about <b>${money(e.typical)}</b> per unit in ${yr} dollars. `;
+  p1 += `For ${units} unit${units === 1 ? "" : "s"}${s.asb ? " with asbestos" : ""}, budget around <b>${money(total)}</b>`;
+  p1 += e.lo != null ? `. Most similar jobs would land between ${money(e.lo * units * mult)} and ${money(e.hi * units * mult)}.` : ".";
+  const notes = [];
+  if (e.conf === "low") notes.push("Few invoices to go on, so treat this as a rough guide.");
+  if (e.asbExcluded) notes.push(`${e.asbExcluded} asbestos job${e.asbExcluded === 1 ? " was" : "s were"} left out of the base cost.`);
+  if (e.base.length === e.rows.length && e.rows.some(i => i.asbestos === "Y")) notes.push("Every invoice for this type involved asbestos, so the base cost already includes it.");
+  notes.push(`The old spreadsheet method would give ${money(e.old * units * mult)}.`);
+  $("verdict").innerHTML = `<p>${p1}</p><p>${notes.join(" ")}</p>`;
+  renderChart(e);
+}
+function kpi(label, val, sub, hero) {
+  return `<div class="kpi${hero ? " hero" : ""}"><span class="k-label">${label}</span><span class="k-val">${val}</span><span class="k-sub">${sub}</span></div>`;
+}
+
+// ---------- chart ----------
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p; return 10 * p; }
+const short = v => v >= 1e6 ? "$" + (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + "M" : v >= 1e3 ? "$" + (v / 1e3).toFixed(v >= 1e4 ? 0 : 1).replace(/\.0$/, "") + "k" : "$" + Math.round(v);
+function renderChart(e) {
+  const box = $("chart");
+  if (!e.rows || !e.rows.length) { box.innerHTML = `<div class="empty">No invoices to show yet.</div>`; return; }
+  const W = 1000, H = 290, L = 58, R = 16, T = 12, B = 30;
+  const yr = thisYear();
+  const years = e.rows.map(i => i.year);
+  const x0 = Math.min(...years, yr - 4) - 0.5, x1 = yr + 0.5;
+  const pts = e.rows.map(i => ({ i, v: adjusted(i) }));
+  const yMax = niceMax(Math.max(...pts.map(p => p.v), e.hi || 0) * 1.05);
+  const X = v => L + (v - x0) / (x1 - x0) * (W - L - R);
+  const Y = v => T + (1 - v / yMax) * (H - T - B);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Past ${esc(state.sel.type)} invoices, cost per unit by year">`;
+  for (let k = 0; k <= 4; k++) {
+    const v = yMax * k / 4;
+    svg += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/>`;
+    svg += `<text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${short(v)}</text>`;
+  }
+  for (let y = Math.ceil(x0); y <= yr; y++) svg += `<text x="${X(y)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted)">${y}</text>`;
+  if (e.lo != null) svg += `<rect x="${L}" y="${Y(e.hi)}" width="${W - L - R}" height="${Math.max(1, Y(e.lo) - Y(e.hi))}" fill="var(--leaf)" opacity=".8"/>`;
+  if (e.typical != null) svg += `<line x1="${L}" x2="${W - R}" y1="${Y(e.typical)}" y2="${Y(e.typical)}" stroke="var(--accent)" stroke-width="2.5"/>`;
+  // spread dots that share a year so they don't sit on top of each other
+  const seen = {};
+  for (const p of pts.sort((a, b) => a.v - b.v)) {
+    const k = seen[p.i.year] = (seen[p.i.year] || 0) + 1;
+    const off = ((k % 2 ? 1 : -1) * Math.floor(k / 2)) * 7;
+    const hollow = p.i.asbestos === "Y" && e.asbExcluded;
+    svg += `<circle data-id="${esc(p.i.id)}" cx="${X(p.i.year) + off}" cy="${Y(p.v)}" r="5.5" fill="${hollow ? "var(--surface)" : "var(--serA)"}" stroke="var(--serA)" stroke-width="2" fill-opacity="${hollow ? 1 : .8}" tabindex="0"/>`;
+  }
+  svg += `</svg><div class="tip" id="tip" hidden></div>`;
+  box.innerHTML = svg;
+  const tip = $("tip");
+  const byId = Object.fromEntries(pts.map(p => [p.i.id, p]));
+  const show = (c) => {
+    const p = byId[c.dataset.id]; if (!p) return;
+    const i = p.i;
+    tip.innerHTML = `<b>${i.year}${i.school ? " · " + esc(i.school) : ""}</b>Invoice: ${money2(i.total)} for ${i.units} unit${i.units === 1 ? "" : "s"}<br>Per unit today: ${money(p.v)}${i.vendor ? "<br>Vendor: " + esc(i.vendor) : ""}${i.asbestos === "Y" ? "<br>Asbestos job" : ""}`;
+    tip.hidden = false;
+    const bw = box.getBoundingClientRect(), cr = c.getBoundingClientRect();
+    let left = cr.left - bw.left + 12, top = cr.top - bw.top - 10;
+    if (left + tip.offsetWidth > bw.width) left = cr.left - bw.left - tip.offsetWidth - 8;
+    tip.style.left = Math.max(0, left) + "px"; tip.style.top = Math.max(0, top) + "px";
+  };
+  box.querySelectorAll("circle").forEach(c => {
+    c.addEventListener("mouseenter", () => show(c)); c.addEventListener("focus", () => show(c));
+    c.addEventListener("mouseleave", () => (tip.hidden = true)); c.addEventListener("blur", () => (tip.hidden = true));
+  });
+}
+
+// ---------- invoice table ----------
+// all=true: the Edit data table (every invoice, search, delete). all=false: managers' read-only list for one type.
+function invoiceTable(rows, all, emptyText) {
+  const yr = thisYear(), del = all && editable();
+  if (!rows.length) return `<tbody><tr><td class="empty">${emptyText}</td></tr></tbody>`;
+  rows.sort((a, b) => b.year - a.year || (a.type > b.type ? 1 : -1) || b.total - a.total);
+  const head = `<thead><tr>${all ? `<th class="l">Category</th><th class="l">Project type</th>` : ""}<th class="l">Year</th><th class="l">School</th><th class="l">Vendor</th><th>Units</th><th>Invoice total</th><th>Per unit</th><th>In ${yr} $</th><th class="l">Asbestos</th><th class="l">Notes</th>${del ? "<th></th>" : ""}</tr></thead>`;
+  const body = rows.map(i => `<tr class="${i.asbestos === "Y" ? "muted" : ""}">${all ? `<td class="l">${esc(i.category)}</td><td class="l">${esc(i.type)}</td>` : ""}<td class="l">${i.year}</td><td class="l">${esc(i.school) || "—"}</td><td class="l">${esc(i.vendor) || "—"}</td><td>${i.units}</td><td>${money2(i.total)}</td><td>${money(perUnit(i))}</td><td>${money(adjusted(i))}</td><td class="l">${i.asbestos === "Y" ? "Yes" : "No"}</td><td class="l notes" title="${esc(i.notes)}">${esc(i.notes)}</td>${del ? `<td><button type="button" class="btn danger" data-del="${esc(i.id)}">Delete</button></td>` : ""}</tr>`).join("");
+  return head + `<tbody>${body}</tbody>`;
+}
+function renderTable() {
+  const mine = state.data.invoices.filter(i => i.type === state.sel.type);
+  $("invSummary").textContent = `Invoices (${mine.length})`;
+  $("invTable").innerHTML = invoiceTable(mine, false, "No invoices for this project type yet.");
+  let rows = state.data.invoices.slice();
+  if (state.query.trim()) {
+    const words = state.query.toLowerCase().split(/\s+/).filter(Boolean);
+    rows = rows.filter(i => { const hay = [i.category, i.type, i.year, i.school, i.vendor, i.notes, i.total].join(" ").toLowerCase(); return words.every(w => hay.includes(w)); });
+  }
+  $("tblCount").textContent = `${rows.length} of ${state.data.invoices.length} invoices`;
+  $("allTable").innerHTML = invoiceTable(rows, true, "No invoices match your search.");
+}
+
+// ---------- add form ----------
+function renderAddForm() {
+  const ed = editable();
+  $("addLocked").hidden = ed;
+  $("addPanel").querySelectorAll(".grid3 input, .grid3 select, .grid3 button, #addBtn").forEach(el => (el.disabled = !ed));
+  $("impBtn").disabled = !ed;
+  const cat = fillSelect($("addCat"), categories(), $("addCat").value || state.sel.cat);
+  const cur = $("addType").value;
+  fillSelect($("addType"), [...typesIn(cat).map(t => ({ value: t, label: t })), { value: NEW_TYPE, label: "+ New project type…" }], cur || (cat === state.sel.cat ? state.sel.type : ""));
+  $("newTypeWrap").hidden = $("addType").value !== NEW_TYPE;
+  if (!$("addYear").value) $("addYear").value = new Date().getFullYear();
+  if (!$("addSchool").options.length) fillSelect($("addSchool"), allSchools(), state.sel.school, "—");
+}
+function syncAddToSelection() {
+  $("addCat").value = state.sel.cat; $("addType").value = "";
+  renderAddForm();
+}
+
+// ---------- data bar ----------
+function renderDataBar() {
+  const light = $("dataLight"), n = state.data.invoices.length, pc = pendingCount();
+  $("reopenBtn").hidden = !(state.source === "builtin" && renderDataBar.lastHandle);
+  if (renderDataBar.lastHandle) $("reopenBtn").textContent = `Reopen ${renderDataBar.lastHandle.name}`;
+  $("retryBtn").hidden = !(state.source === "file" && state.saveError);
+  $("openBtn").textContent = state.source === "builtin" ? "Open data file" : "Open a different file";
+  $("openBtn").className = state.source === "builtin" ? "btn solid" : "btn";
+  $("downloadBtn").textContent = state.source === "upload" && pc ? `Download updated file (${pc} change${pc === 1 ? "" : "s"})` : "Download data file";
+  $("downloadBtn").className = state.source === "upload" && pc ? "btn solid" : "btn";
+  let title, sub, cls;
+  if (state.source === "builtin") {
+    cls = "warn"; title = `Built-in starting data · ${n} invoices`;
+    sub = "View only. Open the shared data file (Budget Tool Data.xlsx) to see the latest invoices and to add or delete them.";
+  } else if (state.source === "file") {
+    if (state.saveError) { cls = "bad"; title = `${state.fileName} · not saved`; sub = state.saveError; }
+    else if (state.saving) { cls = "warn"; title = `${state.fileName} · saving…`; sub = `${n} invoices`; }
+    else { cls = "ok"; title = `${state.fileName} · ${n} invoices`; sub = "Changes save to this file automatically" + (state.savedAt ? ` · last saved ${state.savedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "") + "."; }
+  } else {
+    cls = pc ? "bad" : "ok"; title = `${state.fileName} · ${n} invoices`;
+    sub = pc ? `${pc} unsaved change${pc === 1 ? "" : "s"}. Your browser can't save straight to the file: click “Download updated file”, then replace the file on SharePoint with it.` : "Your browser can't save straight to the file. After adding invoices, download the updated file and replace the one on SharePoint.";
+  }
+  light.className = "light " + cls;
+  $("dataTitle").textContent = title; $("dataSub").textContent = sub;
+  $("plate").textContent = state.source === "builtin" ? `Built-in data · ${n} invoices` : `${state.fileName} · ${n} invoices`;
+  $("dataNote").hidden = state.source !== "builtin";
+  $("dataNoteText").textContent = renderDataBar.lastHandle
+    ? `Showing the built-in invoice data. Load the shared data file to include the newest invoices.`
+    : `Showing the built-in invoice data. To include the newest invoices, load the shared data file (Budget Tool Data.xlsx).`;
+}
+
+function renderAll() {
+  renderProjectSelectors(); renderSettings(); renderResults(); renderTable(); renderAddForm(); renderDataBar(); saveSel();
+}
+
+// ---------- Excel read / write ----------
+const ALIASES = {
+  id: ["id", "invoiceid"], category: ["category"], type: ["projecttype", "type"], year: ["year"],
+  units: ["units", "numberofunits", "ofunits", "qty", "quantity"], total: ["invoicetotal", "totalcost", "total", "cost", "amount", "invoicetotalpretax", "totalcostpretax"],
+  asbestos: ["asbestos", "asbestosyn", "aesbestos"], school: ["school"], vendor: ["vendor", "contractor"], notes: ["notes", "note", "description"], addedOn: ["addedon", "dateadded"],
+};
+function pick(row, key) { for (const k of Object.keys(row)) if (ALIASES[key].includes(norm(k))) return row[k]; return ""; }
+function num(v) { if (typeof v === "number") return v; const s = String(v ?? "").replace(/[$,\s]/g, ""); return s === "" ? NaN : Number(s); }
+function sheetRows(wb, ...names) {
+  const name = wb.SheetNames.find(s => names.includes(norm(s)));
+  return name ? XLSX.utils.sheet_to_json(wb.Sheets[name], { defval: "", raw: true }) : null;
+}
+function hash(s) { let h = 5381; for (let k = 0; k < s.length; k++) h = ((h << 5) + h + s.charCodeAt(k)) >>> 0; return h.toString(36); }
+
+// Turns one spreadsheet row into a clean invoice, or explains what's wrong with it.
+function readInvoice(row, types) {
+  const errors = [], warns = [];
+  const rawType = String(pick(row, "type")).trim(), rawCat = String(pick(row, "category")).trim();
+  let category = "", type = "";
+  if (!rawType) errors.push("Project type is missing");
+  else {
+    const t = types.find(t => norm(t.type) === norm(rawType));
+    if (t) { category = t.category; type = t.type; }
+    else {
+      const cat = [...new Set(types.map(t => t.category))].find(c => norm(c) === norm(rawCat));
+      if (cat) { category = cat; type = rawType; warns.push(`New project type under ${cat}`); }
+      else errors.push(`Unknown project type “${rawType}”${rawCat ? "" : " (add a Category to create it)"}`);
+    }
+  }
+  const year = num(pick(row, "year"));
+  if (!Number.isInteger(year) || year < 1990 || year > new Date().getFullYear() + 1) errors.push("Year is missing or not valid");
+  let units = pick(row, "units"); units = units === "" ? 1 : num(units);
+  if (!(units > 0)) errors.push("Units must be more than 0");
+  const total = num(pick(row, "total"));
+  if (!(total > 0)) errors.push("Invoice total is missing or not a number");
+  const asbestos = /^(y|yes|true|1)$/i.test(String(pick(row, "asbestos")).trim()) ? "Y" : "N";
+  const inv = {
+    id: String(pick(row, "id")).trim(), category, type, year, units, total: Math.round(total * 100) / 100, asbestos,
+    school: String(pick(row, "school")).trim(), vendor: String(pick(row, "vendor")).trim(), notes: String(pick(row, "notes")).trim(),
+    addedOn: String(pick(row, "addedOn")).trim(),
+  };
+  return { inv, errors, warns };
+}
+
+function parseWorkbook(wb) {
+  let invRows = sheetRows(wb, "invoices");
+  if (!invRows && wb.SheetNames.length === 1) {
+    // a single-tab file is accepted only if it clearly has invoice columns
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+    if (rows.length && pick(rows[0], "type") !== undefined && Object.keys(rows[0]).some(k => ALIASES.type.includes(norm(k))) && Object.keys(rows[0]).some(k => ALIASES.total.includes(norm(k)))) invRows = rows;
+  }
+  if (!invRows) throw new Error("This doesn't look like the budget tool's data file (it has no “Invoices” tab). Choose “Budget Tool Data.xlsx” instead.");
+  const typeRows = sheetRows(wb, "projecttypes");
+  let types = typeRows ? typeRows.map(r => ({ category: String(r.Category ?? r.category ?? "").trim(), type: String(r["Project Type"] ?? r["Project type"] ?? r.type ?? "").trim() })).filter(t => t.category && t.type) : clone(SEED.types);
+  const schoolRows = sheetRows(wb, "schools");
+  let managers = clone(SEED.managers);
+  if (schoolRows) {
+    const m = new Map();
+    for (const r of schoolRows) { const mg = String(r.Manager ?? "").trim(), sc = String(r.School ?? "").trim(); if (!mg || !sc) continue; if (!m.has(mg)) m.set(mg, []); m.get(mg).push(sc); }
+    if (m.size) managers = [...m].map(([manager, schools]) => ({ manager, schools }));
+  }
+  const settings = clone(SEED.settings);
+  const setRows = sheetRows(wb, "settings");
+  if (setRows) for (const r of setRows) {
+    const k = norm(r.Setting), v = num(r.Value);
+    if (!isFinite(v)) continue;
+    const f = v > 1 ? v / 100 : v;   // accept 3 or 0.03
+    if (k.includes("inflation") || k.includes("increase")) settings.inflation = f;
+    if (k.includes("asbestos")) settings.asbestos = f;
+  }
+  const invoices = [], seen = {};
+  let skipped = 0;
+  for (const row of invRows) {
+    if (Object.values(row).every(v => String(v).trim() === "")) continue;
+    const { inv, errors } = readInvoice(row, types);
+    if (errors.length) { skipped++; continue; }
+    if (!types.some(t => t.type === inv.type)) types.push({ category: inv.category, type: inv.type });
+    if (!inv.id) { // rows typed straight into Excel: give them a stable ID
+      const key = [inv.type, inv.year, inv.units, inv.total, inv.school, inv.vendor].join("|");
+      seen[key] = (seen[key] || 0) + 1;
+      inv.id = "ROW-" + hash(key) + "-" + seen[key];
+    }
+    invoices.push(inv);
+  }
+  return { data: { invoices, types, managers, settings }, skipped };
+}
+
+function buildWorkbook(data) {
+  const wb = XLSX.utils.book_new();
+  const head = ["ID", "Category", "Project Type", "Year", "Units", "Invoice Total", "Asbestos (Y/N)", "School", "Vendor", "Notes", "Added On"];
+  const rows = data.invoices.slice().sort((a, b) => (a.category > b.category ? 1 : a.category < b.category ? -1 : 0) || (a.type > b.type ? 1 : a.type < b.type ? -1 : 0) || b.year - a.year)
+    .map(i => [i.id, i.category, i.type, i.year, i.units, i.total, i.asbestos, i.school, i.vendor, i.notes, i.addedOn || ""]);
+  const ws = XLSX.utils.aoa_to_sheet([head, ...rows]);
+  ws["!cols"] = [10, 13, 36, 7, 7, 14, 14, 30, 24, 40, 12].map(w => ({ wch: w }));
+  for (let r = 1; r <= rows.length; r++) { const c = ws[XLSX.utils.encode_cell({ r, c: 5 })]; if (c) c.z = '"$"#,##0.00'; }
+  ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: head.length - 1 } }) };
+  XLSX.utils.book_append_sheet(wb, ws, "Invoices");
+  const tws = XLSX.utils.aoa_to_sheet([["Category", "Project Type"], ...data.types.map(t => [t.category, t.type])]);
+  tws["!cols"] = [{ wch: 14 }, { wch: 40 }];
+  XLSX.utils.book_append_sheet(wb, tws, "Project Types");
+  const sws = XLSX.utils.aoa_to_sheet([["Manager", "School"], ...data.managers.flatMap(m => m.schools.map(s => [m.manager, s]))]);
+  sws["!cols"] = [{ wch: 12 }, { wch: 36 }];
+  XLSX.utils.book_append_sheet(wb, sws, "Schools");
+  const st = XLSX.utils.aoa_to_sheet([["Setting", "Value", "What it means"],
+    ["Yearly cost increase", data.settings.inflation, "Older invoices are raised by this much per year (0.03 = 3%)"],
+    ["Asbestos premium", data.settings.asbestos, "Added on top when asbestos is present (0.159 = 15.9%)"]]);
+  st["!cols"] = [{ wch: 22 }, { wch: 8 }, { wch: 64 }];
+  XLSX.utils.book_append_sheet(wb, st, "Settings");
+  return wb;
+}
+
+// ---------- open / save ----------
+function adopt(parsed, source, name, handle) {
+  state.data = parsed.data; state.source = source; state.fileName = name; state.handle = handle || null;
+  state.pending = { adds: [], dels: [], types: [], settings: null };
+  state.saveError = ""; state.savedAt = null; state.skipped = parsed.skipped;
+  renderAll();
+  toast(`Opened ${name}: ${parsed.data.invoices.length} invoices` + (parsed.skipped ? ` (${parsed.skipped} incomplete row${parsed.skipped === 1 ? "" : "s"} skipped)` : ""));
+}
+function needXLSX() {
+  if (window.XLSX) return true;
+  alert("The Excel reader didn't load. Check your internet connection and reload the page.");
+  return false;
+}
+async function openFile() {
+  if (!needXLSX()) return;
+  if (!confirmDiscard()) return;
+  if (!HAS_FS) { $("fileInput").value = ""; $("fileInput").click(); return; }
+  let h;
+  try {
+    [h] = await window.showOpenFilePicker({ types: [{ description: "Excel workbook", accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] } }] });
+  } catch (e) { return; } // cancelled
+  try { await h.requestPermission({ mode: "readwrite" }); } catch (e) {}
+  await openHandle(h);
+}
+async function openHandle(h, auto) {
+  try {
+    const f = await h.getFile();
+    const parsed = parseWorkbook(XLSX.read(await f.arrayBuffer()));
+    adopt(parsed, "file", f.name, h);
+    renderDataBar.lastHandle = h;
+    idbSet("handle", h).catch(() => {});
+  } catch (e) {
+    if (auto || renderDataBar.lastHandle === h) {
+      // the remembered file is missing or isn't a data file: forget it so it isn't reopened again
+      renderDataBar.lastHandle = null; idbSet("handle", null).catch(() => {});
+      renderDataBar();
+    }
+    if (!auto) alert("Couldn't open that file. " + (e.message || ""));
+  }
+}
+function confirmDiscard() {
+  const pc = pendingCount();
+  return !(state.source === "upload" && pc) || confirm(`You have ${pc} change${pc === 1 ? "" : "s"} that haven't been downloaded yet. Open another file and lose them?`);
+}
+
+// Saving re-reads the file first and re-applies only *this* person's changes,
+// so invoices someone else saved in the meantime aren't wiped out.
+function applyPending(data) {
+  const p = state.pending, dels = new Set(p.dels);
+  data.invoices = data.invoices.filter(i => !dels.has(i.id));
+  const ids = new Set(data.invoices.map(i => i.id));
+  for (const a of p.adds) if (!ids.has(a.id) && !dels.has(a.id)) data.invoices.push(a);
+  for (const t of p.types) if (!data.types.some(x => norm(x.type) === norm(t.type))) data.types.push(t);
+  if (p.settings) data.settings = { ...p.settings };
+  return data;
+}
+let saveChain = Promise.resolve();
+function commit() {
+  renderAll();
+  if (state.source !== "file") return;
+  saveChain = saveChain.then(saveToHandle);
+}
+async function saveToHandle() {
+  if (!pendingCount()) return;
+  const h = state.handle;
+  state.saving = true; state.saveError = ""; renderDataBar();
+  try {
+    if ((await h.queryPermission({ mode: "readwrite" })) !== "granted" && (await h.requestPermission({ mode: "readwrite" })) !== "granted")
+      throw new Error("Permission to save was not given. Click “Retry save” and choose Allow / Save changes.");
+    const latest = parseWorkbook(XLSX.read(await (await h.getFile()).arrayBuffer())).data;
+    const merged = applyPending(latest);
+    const buf = XLSX.write(buildWorkbook(merged), { bookType: "xlsx", type: "array" });
+    const w = await h.createWritable();
+    await w.write(buf); await w.close();
+    state.data = merged; state.pending = { adds: [], dels: [], types: [], settings: null };
+    state.savedAt = new Date();
+  } catch (e) {
+    state.saveError = /permission/i.test(e.message) ? e.message : "Couldn't save. The file may be open in Excel, or OneDrive may be offline. Your changes are kept on this page; close the file in Excel and click “Retry save”.";
+    console.error(e);
+  }
+  state.saving = false;
+  renderAll();
+}
+function downloadData() {
+  if (!needXLSX()) return;
+  const name = state.source === "builtin" ? "Budget Tool Data.xlsx" : state.fileName;
+  XLSX.writeFile(buildWorkbook(state.data), name);
+  if (state.source === "upload") { state.pending = { adds: [], dels: [], types: [], settings: null }; renderDataBar(); toast(`Downloaded ${name}. Replace the file on SharePoint with it.`); }
+}
+
+// tiny IndexedDB key/value store, used only to remember which file was opened last
+function idb() { return new Promise((res, rej) => { const r = indexedDB.open("budget-tool", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbGet(k) { const db = await idb(); return new Promise(res => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); }
+async function idbSet(k, v) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+
+// ---------- add / delete ----------
+function newId() { return "INV-" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase(); }
+function addInvoice() {
+  const msg = $("addMsg"); msg.className = "msg err";
+  const cat = $("addCat").value;
+  let type = $("addType").value, isNew = false;
+  if (type === NEW_TYPE) {
+    type = $("addNewType").value.trim().replace(/\s+/g, " ");
+    if (!type) { msg.textContent = "Type a name for the new project type."; $("addNewType").focus(); return; }
+    const ex = findType(type);
+    if (ex) type = ex.type; else isNew = true;
+  }
+  const row = { Category: cat, "Project Type": type, Year: $("addYear").value, Units: $("addUnits").value, "Invoice Total": $("addTotal").value,
+    Asbestos: $("addAsbY").getAttribute("aria-pressed") === "true" ? "Y" : "N", School: $("addSchool").value, Vendor: $("addVendor").value, Notes: $("addNotes").value };
+  const types = isNew ? [...state.data.types, { category: cat, type }] : state.data.types;
+  const { inv, errors } = readInvoice(row, types);
+  if (errors.length) { msg.textContent = errors.join(". ") + "."; return; }
+  const dup = state.data.invoices.find(i => i.type === inv.type && i.year === inv.year && i.total === inv.total && i.units === inv.units && (i.school || "") === inv.school);
+  if (dup && !confirm(`There's already a ${inv.year} ${inv.type} invoice for ${money2(inv.total)}${inv.school ? " at " + inv.school : ""}. Add this one as well?`)) return;
+  inv.id = newId(); inv.addedOn = new Date().toISOString().slice(0, 10);
+  if (isNew) { const t = { category: cat, type }; state.data.types.push(t); state.pending.types.push(t); }
+  state.data.invoices.push(inv); state.pending.adds.push(inv);
+  const ne = estimate(inv.type);
+  msg.className = "msg ok"; msg.textContent = `Added: ${inv.year} ${inv.type}, ${money2(inv.total)}. ${inv.type} estimate is now ${ne.n ? money(ne.typical) + " per unit, from " + ne.n + " invoice" + (ne.n === 1 ? "" : "s") : "updated"}.`;
+  $("addTotal").value = ""; $("addNotes").value = ""; $("addNewType").value = "";
+  if (isNew) $("addType").value = type;
+  // jump the estimate to the type that was just added to, so the change is visible
+  state.sel.cat = inv.category; state.sel.type = inv.type;
+  commit();
+  toast("Invoice added. Managers' estimates are updated.");
+}
+function deleteInvoice(id) {
+  const i = state.data.invoices.find(x => x.id === id); if (!i) return;
+  if (!confirm(`Delete this invoice?\n\n${i.year} · ${i.type} · ${money2(i.total)}${i.school ? " · " + i.school : ""}\n\nThis removes it from the data file for everyone.`)) return;
+  state.data.invoices = state.data.invoices.filter(x => x.id !== id);
+  const wasNew = state.pending.adds.findIndex(a => a.id === id);
+  if (wasNew >= 0 && state.source !== "file") state.pending.adds.splice(wasNew, 1); else state.pending.dels.push(id);
+  commit();
+  toast("Invoice deleted.");
+}
+
+// ---------- bulk import ----------
+function downloadTemplate() {
+  if (!needXLSX()) return;
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([["Category", "Project Type", "Year", "Units", "Invoice Total", "Asbestos (Y/N)", "School", "Vendor", "Notes"]]);
+  ws["!cols"] = [14, 36, 7, 7, 14, 14, 30, 24, 40].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, ws, "New Invoices");
+  const t = XLSX.utils.aoa_to_sheet([["Category", "Project Type (copy these exactly)"], ...state.data.types.slice().sort((a, b) => categories().indexOf(a.category) - categories().indexOf(b.category) || a.type.localeCompare(b.type)).map(t => [t.category, t.type])]);
+  t["!cols"] = [{ wch: 14 }, { wch: 40 }];
+  XLSX.utils.book_append_sheet(wb, t, "Valid Project Types");
+  const s = XLSX.utils.aoa_to_sheet([["School names"], ...allSchools().map(x => [x])]);
+  s["!cols"] = [{ wch: 36 }];
+  XLSX.utils.book_append_sheet(wb, s, "Schools");
+  XLSX.writeFile(wb, "New Invoices Template.xlsx");
+}
+async function readImport(file) {
+  const msg = $("impMsg"); msg.className = "msg"; msg.textContent = "";
+  try {
+    const wb = XLSX.read(await file.arrayBuffer());
+    const sheet = wb.SheetNames.find(n => ["newinvoices", "invoices"].includes(norm(n))) || wb.SheetNames[0];
+    const raw = XLSX.utils.sheet_to_json(wb.Sheets[sheet], { defval: "", raw: true }).filter(r => Object.values(r).some(v => String(v).trim() !== ""));
+    if (!raw.length) { msg.className = "msg err"; msg.textContent = "That file has no invoice rows."; return; }
+    const types = state.data.types.slice();
+    const existing = new Set(state.data.invoices.map(i => [i.type, i.year, i.total, i.units, i.school].join("|")));
+    const inFile = new Set();
+    state.importRows = raw.map((r, k) => {
+      const res = readInvoice(r, types);
+      if (!res.errors.length) {
+        const key = [res.inv.type, res.inv.year, res.inv.total, res.inv.units, res.inv.school].join("|");
+        if (existing.has(key) || inFile.has(key)) res.dup = true;
+        inFile.add(key);
+        if (res.warns.length && !types.some(t => t.type === res.inv.type)) types.push({ category: res.inv.category, type: res.inv.type });
+      }
+      res.line = k + 2; return res;
+    });
+    renderImport();
+  } catch (e) { msg.className = "msg err"; msg.textContent = "Couldn't read that file. Is it an Excel or CSV file?"; }
+}
+function renderImport() {
+  const rows = state.importRows; if (!rows) { $("impPreview").hidden = true; return; }
+  const good = rows.filter(r => !r.errors.length && !r.dup).length, dup = rows.filter(r => r.dup).length, bad = rows.filter(r => r.errors.length).length;
+  $("impMsg").className = "msg"; $("impMsg").textContent = `${good} ready to add` + (dup ? ` · ${dup} already in the data (skipped)` : "") + (bad ? ` · ${bad} with problems (skipped)` : "");
+  $("impTable").innerHTML = `<thead><tr><th class="l">Status</th><th class="l">Row</th><th class="l">Project type</th><th class="l">Year</th><th>Units</th><th>Invoice total</th><th class="l">Asbestos</th><th class="l">School</th></tr></thead><tbody>` +
+    rows.map(r => { const i = r.inv; const st = r.errors.length ? r.errors.join("; ") : r.dup ? "Already in the data" : r.warns.length ? "Ready · " + r.warns.join("; ") : "Ready";
+      return `<tr class="${r.errors.length ? "err" : r.dup ? "skip" : "ok"}"><td class="l">${esc(st)}</td><td class="l">${r.line}</td><td class="l">${esc(i.type || "")}</td><td class="l">${Number.isFinite(i.year) ? i.year : ""}</td><td>${Number.isFinite(i.units) ? i.units : ""}</td><td>${i.total > 0 ? money2(i.total) : ""}</td><td class="l">${i.asbestos === "Y" ? "Yes" : "No"}</td><td class="l">${esc(i.school)}</td></tr>`; }).join("") + "</tbody>";
+  $("impConfirm").textContent = `Add ${good} invoice${good === 1 ? "" : "s"}`;
+  $("impConfirm").disabled = !good;
+  $("impPreview").hidden = false;
+}
+function confirmImport() {
+  const ok = state.importRows.filter(r => !r.errors.length && !r.dup);
+  const today = new Date().toISOString().slice(0, 10);
+  for (const r of ok) {
+    const inv = { ...r.inv, id: newId() + Math.random().toString(36).slice(2, 4).toUpperCase(), addedOn: today };
+    if (!state.data.types.some(t => t.type === inv.type)) { const t = { category: inv.category, type: inv.type }; state.data.types.push(t); state.pending.types.push(t); }
+    state.data.invoices.push(inv); state.pending.adds.push(inv);
+  }
+  state.importRows = null; $("impPreview").hidden = true;
+  $("impMsg").className = "msg ok"; $("impMsg").textContent = `Added ${ok.length} invoice${ok.length === 1 ? "" : "s"}.`;
+  commit();
+}
+
+// ---------- PDF ----------
+function downloadPdf() {
+  if (!window.jspdf) { alert("The PDF tool didn't load. Check your internet connection and reload the page."); return; }
+  const s = state.sel, e = estimate(s.type); if (!e.n) return;
+  const units = Math.max(1, s.units || 1), mult = s.asb ? 1 + state.data.settings.asbestos : 1, yr = thisYear();
+  const doc = new window.jspdf.jsPDF({ unit: "pt", format: "letter" });
+  const green = [90, 127, 163];
+  doc.setFillColor(217, 156, 92); doc.rect(0, 0, 204, 6, "F");
+  doc.setFillColor(100, 137, 173); doc.rect(204, 0, 204, 6, "F");
+  doc.setFillColor(155, 181, 124); doc.rect(408, 0, 204, 6, "F");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(90, 127, 163);
+  doc.text("HALTON CATHOLIC DISTRICT SCHOOL BOARD  ·  FACILITIES SERVICES", 40, 30);
+  doc.setTextColor(29, 39, 51);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.text("Project Budget Estimate", 40, 52);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(107, 104, 91);
+  doc.text(`Prepared ${new Date().toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" })} · pre-tax · preliminary budgeting estimate only`, 40, 66);
+  doc.setTextColor(43, 42, 36);
+  doc.autoTable({ startY: 84, theme: "plain", styles: { font: "helvetica", fontSize: 11, cellPadding: 3 }, columnStyles: { 0: { fontStyle: "bold", cellWidth: 150 } },
+    body: [["Manager", s.manager || "—"], ["School", s.school || "—"], ["Category", s.cat], ["Project type", s.type], ["Number of units", String(units)], ["Asbestos", s.asb ? `Yes (+${pct(state.data.settings.asbestos)})` : "No"]] });
+  const range = e.lo != null ? `${money(e.lo * units * mult)} – ${money(e.hi * units * mult)}` : "Not enough invoices for a range";
+  doc.autoTable({ startY: doc.lastAutoTable.finalY + 12, theme: "grid", headStyles: { fillColor: green, font: "helvetica" }, styles: { font: "helvetica", fontSize: 11 }, columnStyles: { 0: { fontStyle: "bold", cellWidth: 150 } },
+    head: [["Estimate", ""]],
+    body: [["Estimated total", money(e.typical * units * mult)], ["Likely range", range], ["Typical per-unit cost", `${money(e.typical * mult)} (${yr} dollars)`], ["Based on", `${e.n} past invoice${e.n === 1 ? "" : "s"} · ${{ good: "Good", fair: "Fair", low: "Low" }[e.conf]} confidence`], ["Old spreadsheet method", money(e.old * units * mult)]] });
+  doc.autoTable({ startY: doc.lastAutoTable.finalY + 18, theme: "striped", headStyles: { fillColor: green, font: "helvetica" }, styles: { font: "helvetica", fontSize: 9 },
+    head: [["Year", "School", "Vendor", "Units", "Invoice total", "Per unit", `In ${yr} $`, "Asbestos"]],
+    body: e.rows.slice().sort((a, b) => b.year - a.year).map(i => [i.year, i.school || "—", i.vendor || "—", i.units, money2(i.total), money(perUnit(i)), money(adjusted(i)), i.asbestos === "Y" ? "Yes" : "No"]),
+    columnStyles: { 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { halign: "right" } } });
+  let y = doc.lastAutoTable.finalY + 20; if (y > 700) { doc.addPage(); y = 50; }
+  doc.setFontSize(9); doc.setTextColor(107, 104, 91);
+  doc.text(doc.splitTextToSize(`How it's calculated: each invoice is converted to a per-unit cost and raised by ${pct(state.data.settings.inflation)} per year to ${yr} dollars. The estimate is the middle (median) of those costs × number of units${s.asb ? ", plus the asbestos premium" : ""}. The likely range is the middle half of past jobs (lowest to highest when there are fewer than 4). Asbestos jobs are left out of the base cost.`, 530), 40, y);
+  doc.save(`Budget estimate - ${s.type}${s.school ? " - " + s.school : ""}.pdf`.replace(/[\\/:*?"<>|]/g, "-"));
+}
+
+// ---------- remember last selection (this browser only) ----------
+function saveSel() { try { localStorage.setItem("budget-tool-sel", JSON.stringify(state.sel)); } catch (e) {} }
+function loadSel() { try { const s = JSON.parse(localStorage.getItem("budget-tool-sel")); if (s) Object.assign(state.sel, s); } catch (e) {} }
+
+// ---------- events ----------
+$("stepnav").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b && !b.disabled) goTo(Number(b.dataset.go)); });
+$("tilesManager").addEventListener("click", e => { const b = e.target.closest(".tile"); if (!b) return;
+  if (state.sel.manager !== b.dataset.value) state.sel.school = ""; state.sel.manager = b.dataset.value; goTo(1, 1); });
+$("tilesSchool").addEventListener("click", e => { const b = e.target.closest(".tile"); if (!b) return; state.sel.school = b.dataset.value; goTo(2, 1); });
+$("tilesCat").addEventListener("click", e => { const b = e.target.closest(".tile"); if (!b) return;
+  if (state.sel.cat !== b.dataset.value) state.sel.type = ""; state.sel.cat = b.dataset.value; state.done[3] = false; goTo(3, 1); });
+$("tilesType").addEventListener("click", e => { const b = e.target.closest(".tile"); if (!b) return;
+  state.sel.type = b.dataset.value; renderAll(); syncAddToSelection(); goTo(4, 1); });
+document.querySelectorAll("[data-next]").forEach(b => b.addEventListener("click", nextStep));
+document.querySelectorAll("[data-back]").forEach(b => b.addEventListener("click", () => goTo(state.step - 1, -1)));
+$("newEstimate").addEventListener("click", () => { state.done = {}; state.sel.type = ""; state.sel.units = 1; state.sel.asb = false; renderAll(); goTo(0, -1); });
+$("selUnits").addEventListener("input", e => { const v = Math.floor(Number(e.target.value)); state.sel.units = v > 0 ? v : 1; renderResults(); saveSel(); });
+$("unitsMinus").addEventListener("click", () => { state.sel.units = Math.max(1, state.sel.units - 1); $("selUnits").value = state.sel.units; renderResults(); saveSel(); });
+$("unitsPlus").addEventListener("click", () => { state.sel.units = state.sel.units + 1; $("selUnits").value = state.sel.units; renderResults(); saveSel(); });
+$("asbN").addEventListener("click", () => { state.sel.asb = false; renderAll(); });
+$("asbY").addEventListener("click", () => { state.sel.asb = true; renderAll(); });
+document.querySelectorAll(".tabs [role=tab]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tabs [role=tab]").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+  document.querySelectorAll(".tabpanel").forEach(p => (p.hidden = p.dataset.panel !== b.dataset.tab));
+}));
+// swipe left/right on touchscreens and trackpads to move between steps
+(function swipe() {
+  const w = $("wizard"); let x0 = null, y0 = 0;
+  w.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  w.addEventListener("touchend", e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx)) return;
+    if (dx > 0) goTo(state.step - 1, -1); else nextStep();
+  });
+  let acc = 0, lock = false;
+  w.addEventListener("wheel", e => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || e.target.closest(".tbl-scroll, .chart-box")) return;
+    acc += e.deltaX;
+    if (lock || Math.abs(acc) < 120) return;
+    lock = true; setTimeout(() => { lock = false; acc = 0; }, 700);
+    if (acc < 0) goTo(state.step - 1, -1); else nextStep();
+    acc = 0;
+  }, { passive: true });
+})();
+function settingChanged() {
+  const i = Number($("setInfl").value), a = Number($("setAsb").value);
+  if (!(i >= 0 && i <= 25) || !(a >= 0 && a <= 200)) return;
+  state.data.settings = { inflation: i / 100, asbestos: a / 100 };
+  if (editable()) state.pending.settings = { ...state.data.settings };
+  renderProjectSelectors(); renderResults(); renderTable();
+}
+$("setInfl").addEventListener("input", settingChanged);
+$("setAsb").addEventListener("input", settingChanged);
+$("setInfl").addEventListener("change", () => editable() && commit());
+$("setAsb").addEventListener("change", () => editable() && commit());
+
+$("search").addEventListener("input", e => { state.query = e.target.value; renderTable(); });
+$("allTable").addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (b) deleteInvoice(b.dataset.del); });
+
+$("addCat").addEventListener("change", () => { $("addType").value = ""; renderAddForm(); });
+$("addType").addEventListener("change", () => { $("newTypeWrap").hidden = $("addType").value !== NEW_TYPE; if (!$("newTypeWrap").hidden) $("addNewType").focus(); });
+$("addAsbN").addEventListener("click", () => { $("addAsbN").setAttribute("aria-pressed", "true"); $("addAsbY").setAttribute("aria-pressed", "false"); });
+$("addAsbY").addEventListener("click", () => { $("addAsbY").setAttribute("aria-pressed", "true"); $("addAsbN").setAttribute("aria-pressed", "false"); });
+$("addBtn").addEventListener("click", addInvoice);
+$("addPanel").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") addInvoice(); });
+
+$("openBtn").addEventListener("click", openFile);
+document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", openFile));
+$("fileInput").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { adopt(parseWorkbook(XLSX.read(await f.arrayBuffer())), "upload", f.name); }
+  catch (err) { alert("Couldn't open that file. " + (err.message || "")); }
+});
+$("reopenBtn").addEventListener("click", async () => {
+  const h = renderDataBar.lastHandle; if (!h) return;
+  try { if ((await h.requestPermission({ mode: "readwrite" })) !== "granted") return; } catch (e) { return; }
+  await openHandle(h);
+});
+$("retryBtn").addEventListener("click", () => { saveChain = saveChain.then(saveToHandle); });
+$("downloadBtn").addEventListener("click", downloadData);
+$("tplBtn").addEventListener("click", downloadTemplate);
+$("impBtn").addEventListener("click", () => { if (!needXLSX()) return; $("impInput").value = ""; $("impInput").click(); });
+$("impInput").addEventListener("change", e => { const f = e.target.files[0]; if (f) readImport(f); });
+$("impConfirm").addEventListener("click", confirmImport);
+$("impCancel").addEventListener("click", () => { state.importRows = null; $("impPreview").hidden = true; $("impMsg").textContent = ""; });
+$("pdfBtn").addEventListener("click", downloadPdf);
+window.addEventListener("beforeunload", e => {
+  if ((state.source === "upload" && pendingCount()) || (state.source === "file" && (state.saving || state.saveError))) { e.preventDefault(); e.returnValue = ""; }
+});
+
+// ---------- screens: Estimates (default) and Edit data (#edit) ----------
+function setView() {
+  const edit = location.hash === "#edit";
+  $("viewEstimate").hidden = edit; $("viewEdit").hidden = !edit;
+  $("editBtn").hidden = edit; $("backBtn").hidden = !edit; $("pdfBtn").hidden = edit || state.step !== 5;
+  document.body.classList.toggle("edit-mode", edit);
+  $("pageTitle").textContent = edit ? "Edit data" : "Project Budget Estimator";
+  $("pageSub").textContent = edit ? "Add new invoices, fix mistakes and change settings. Everything here feeds the managers' estimates." : "Estimate the pre-tax cost of a facilities project, based on what similar jobs have cost in past invoices.";
+  if (edit) syncAddToSelection();
+  window.scrollTo(0, 0);
+}
+$("editBtn").addEventListener("click", () => { location.hash = "edit"; });
+$("backBtn").addEventListener("click", () => { history.pushState("", "", location.pathname + location.search); setView(); });
+$("plate").addEventListener("click", () => { location.hash = "edit"; });
+$("dataNoteBtn").addEventListener("click", async () => {
+  const h = renderDataBar.lastHandle;
+  if (h) { try { if ((await h.requestPermission({ mode: "readwrite" })) === "granted") return openHandle(h); } catch (e) {} }
+  openFile();
+});
+window.addEventListener("hashchange", setView);
+
+// ---------- logo: use the board's logo file if it's saved next to this page ----------
+(function findLogo() {
+  const names = ["hcdsb-logo.png", "hcdsb-logo.jpg", "hcdsb-logo.jpeg", "hcdsb-logo.webp", "hcdsb-logo.svg", "logo.png", "logo.jpg"];
+  const img = $("logo");
+  let k = 0;
+  img.onload = () => { img.hidden = false; $("wordmark").hidden = true; };
+  img.onerror = () => { if (++k < names.length) img.src = names[k]; };
+  img.src = names[0];
+})();
+
+// ---------- start ----------
+loadSel();
+if (!state.sel.cat) { state.sel.cat = "Painting"; state.sel.type = "Interior Room Painting"; }
+renderAll();
+setView();
+(async () => {
+  if (!HAS_FS) return;
+  try {
+    const h = await idbGet("handle");
+    if (!h) return;
+    renderDataBar.lastHandle = h;
+    if ((await h.queryPermission({ mode: "readwrite" })) === "granted") await openHandle(h, true);
+    else renderDataBar();
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
