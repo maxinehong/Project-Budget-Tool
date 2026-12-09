@@ -49,8 +49,6 @@ h1, h2, h3 { font-family: var(--font); text-wrap: balance; margin: 0; letter-spa
 .pdf-btn { background: var(--sign); color: var(--sign-ink); border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 700; font-size: 14px; }
 .pdf-btn:hover { opacity: .9; }
 .pdf-btn:disabled { opacity: .5; cursor: not-allowed; }
-.q-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
-.q-row .pdf-btn { flex: none; margin-top: 4px; }
 .foot-actions { display: inline-flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .sign-plate { background: var(--leaf); color: var(--leaf-ink); border: 1px solid var(--leaf-line); border-radius: 6px; padding: 4px 10px; font-weight: 600; font-size: 14px; }
 
@@ -627,7 +625,7 @@ section.hero { width: 100%; display: grid; grid-template-columns: minmax(0, 1.15
       </section>
 
       <section class="step" tabindex="-1" data-step="5" aria-labelledby="q5" hidden>
-        <div class="q-row"><div class="q"><span class="q-num">Step 6 of 6</span><h2 id="q5">Estimate</h2><p id="estSummary"></p></div><button type="button" class="pdf-btn" id="pdfBtn">Download PDF</button></div>
+        <div class="q"><span class="q-num">Step 6 of 6</span><h2 id="q5">Estimate</h2><p id="estSummary"></p></div>
         <div class="kpis" id="kpis"></div>
         <div class="verdict" id="verdict"></div>
 
@@ -658,7 +656,7 @@ section.hero { width: 100%; display: grid; grid-template-columns: minmax(0, 1.15
           <p><b>Old spreadsheet method</b>, shown for comparison: average each year's per-unit costs, average those yearly figures, then add 4% (5% for Doors).</p>
         </div>
 
-        <div class="step-foot"><button type="button" class="btn ghost" data-back>← Change details</button><span class="saved-note" id="savedNote" role="status"></span><span class="foot-actions"><button type="button" class="pdf-btn" id="pdfBtn2">Download PDF</button><button type="button" class="btn" id="newEstimate">Start a new estimate</button></span></div>
+        <div class="step-foot"><button type="button" class="btn ghost" data-back>← Change details</button><span class="saved-note" id="savedNote" role="status"></span><span class="foot-actions"><button type="button" class="pdf-btn" id="pdfBtn">Download PDF</button><button type="button" class="btn" id="newEstimate">Start a new estimate</button></span></div>
       </section>
 
     </div></div>
@@ -1947,8 +1945,7 @@ $("impInput").addEventListener("change", e => { const f = e.target.files[0]; if 
 $("impConfirm").addEventListener("click", confirmImport);
 $("impCancel").addEventListener("click", () => { state.importRows = null; $("impPreview").hidden = true; $("impMsg").textContent = ""; });
 $("pdfBtn").addEventListener("click", downloadPdf);
-$("pdfBtn2").addEventListener("click", downloadPdf);
-function setPdf(on) { $("pdfBtn").disabled = $("pdfBtn2").disabled = !on; }
+function setPdf(on) { $("pdfBtn").disabled = !on; }
 window.addEventListener("beforeunload", e => {
   if ((state.source === "upload" && pendingCount()) || ((state.source === "file" || state.source === "web") && (state.saving || state.saveError))) { e.preventDefault(); e.returnValue = ""; }
 });
