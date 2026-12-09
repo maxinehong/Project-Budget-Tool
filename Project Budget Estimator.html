@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HCDSB Budget Estimator</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
@@ -35,7 +32,7 @@
   --warn: #9a6a12;
   --warn-bg: #fbf5ec;
   --bad: #c03434;
-  --font: "Source Sans 3", "Segoe UI", Arial, sans-serif;
+  --font: "Helvetica Neue", Helvetica, Arial, sans-serif; /* same family as the HCDSB logo */
   --r: 8px;
 }
 * { box-sizing: border-box; }
@@ -47,7 +44,7 @@ h1, h2, h3 { font-family: var(--font); text-wrap: balance; margin: 0; letter-spa
 .masthead { border-bottom: 1px solid var(--line); padding: 22px 0 18px; }
 .masthead .wrap { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
 .masthead h1 { font-size: clamp(30px, 4.5vw, 44px); font-weight: 700; line-height: 1; }
-.masthead p { margin: 6px 0 0; max-width: 64ch; color: var(--muted); }
+.masthead p { margin: 6px 0 0; max-width: 54ch; color: var(--muted); }
 .mast-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .pdf-btn { background: var(--sign); color: var(--sign-ink); border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 700; font-size: 14px; }
 .pdf-btn:hover { opacity: .9; }
@@ -368,25 +365,80 @@ details.fold > summary h2 { font-weight: 600; }
 .lede { font-size: clamp(17px, 1.6vw, 20px); color: var(--muted); max-width: 46ch; margin: 0 0 30px; }
 .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; }
 
-.hero-visual { position: relative; padding: 18px 18px 40px; }
-.hero-visual::before, .hero-visual::after { content: ""; position: absolute; inset: 18px 18px 40px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
-.hero-visual::before { transform: rotate(-5deg) translate(-10px, 14px); background: #eef3e8; }
-.hero-visual::after { transform: rotate(3deg) translate(8px, 10px); background: #faf1e6; }
-.ex-card { position: relative; z-index: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 24px 24px 22px; box-shadow: 0 18px 50px rgba(40,60,80,.12); display: flex; flex-direction: column; gap: 14px; }
-.ex-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
-.ex-tag { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.ex-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--good); background: #eef4e8; border-radius: 999px; padding: 3px 10px; }
-.ex-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
-.ex-type { font-size: 20px; font-weight: 700; }
-.ex-sub { color: var(--muted); font-size: 14px; margin-top: -10px; }
-.ex-big { font-size: clamp(40px, 4.6vw, 56px); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--deep); }
-.ex-range { position: relative; height: 54px; margin-top: 4px; }
-.ex-axis { position: absolute; left: 0; right: 0; top: 22px; height: 6px; border-radius: 3px; background: var(--surface-2); }
-.ex-band { position: absolute; top: 22px; height: 6px; border-radius: 3px; background: var(--serA); opacity: .55; }
-.ex-dot { position: absolute; top: 19px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--surface); border: 2px solid var(--serA); }
-.ex-mid { position: absolute; top: 12px; width: 3px; height: 26px; margin-left: -1.5px; border-radius: 2px; background: var(--accent); }
-.ex-lbl { position: absolute; top: 38px; font-size: 12px; color: var(--muted); transform: translateX(-50%); white-space: nowrap; }
-.ex-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; font-size: 13px; color: var(--muted); }
+.hero-visual { position: relative; display: flex; flex-direction: column; align-items: center; }
+/* iMac-style computer (drawn in CSS) */
+.imac { width: 100%; max-width: 600px; margin: 0; filter: drop-shadow(0 24px 40px rgba(40,60,80,.16)); }
+.imac-body { background: #fbfcfd; border: 1px solid #e2e7ed; border-bottom: 0; border-radius: 16px 16px 0 0; padding: 2.4% 2.4% 0; }
+.imac-screen { position: relative; aspect-ratio: 16 / 10; border-radius: 4px; overflow: hidden; background: var(--bg); container-type: inline-size; box-shadow: inset 0 0 0 1px #d9e0e8; }
+.imac-chin { aspect-ratio: 600 / 46; background: linear-gradient(#6a89a6, #57768f); border-radius: 0 0 16px 16px; }
+.imac-neck { width: 20%; aspect-ratio: 120 / 70; margin: 0 auto; background: linear-gradient(90deg, #4f6c85, #7593ae 50%, #4f6c85); clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%); }
+.imac-foot { width: 32%; height: 7px; margin: 0 auto; border-radius: 0 0 6px 6px; background: #4f6c85; }
+.imac-slot { display: flex; flex-direction: column; align-items: center; width: 100%; }
+#imacSlot .imac { cursor: zoom-in; position: relative; transition: transform .25s ease; }
+#imacSlot .imac:hover, #imacSlot .imac:focus-visible { transform: translateY(-4px) scale(1.01); }
+#imacSlot .imac:focus-visible { outline: 2px solid var(--sign); outline-offset: 6px; border-radius: 18px; }
+.imac-expand { position: absolute; z-index: 6; right: 14px; top: 14px; display: inline-flex; align-items: center; gap: 6px; background: rgba(52,73,92,.88); color: #fff; font-size: 12.5px; font-weight: 700; padding: 5px 11px 5px 9px; border-radius: 999px; opacity: .0; transform: translateY(-4px); transition: opacity .2s, transform .2s; pointer-events: none; }
+.imac-expand svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#imacSlot .imac:hover .imac-expand, #imacSlot .imac:focus-visible .imac-expand { opacity: 1; transform: none; }
+@media (hover: none) { #imacSlot .imac-expand { opacity: 1; transform: none; } }
+.demo-modal { border: 0; padding: 64px 24px 24px; background: transparent; max-width: none; max-height: none; width: 100vw; height: 100vh; overflow: auto; }
+.demo-modal::backdrop { background: rgba(30, 42, 54, .72); backdrop-filter: blur(4px); }
+.demo-modal[open] { display: flex; align-items: center; justify-content: center; }
+.demo-stage { display: flex; flex-direction: column; align-items: center; width: min(1100px, 92vw, calc((100vh - 170px) * 1.15)); margin: auto; }
+.demo-stage .imac { max-width: none; width: 100%; cursor: default; }
+.demo-stage .demo-cap { color: #fff; font-size: 18px; }
+.demo-stage .imac-expand { display: none; }
+.demo-close { position: fixed; top: 16px; right: 20px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; color: var(--deep); font-size: 26px; line-height: 1; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+.demo-close:hover { background: var(--leaf); }
+@media (prefers-reduced-motion: no-preference) { .demo-modal[open] .demo-stage { animation: dZoom .3s ease-out; } }
+@keyframes dZoom { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+.demo-cap { margin: 18px 0 0; display: flex; align-items: center; gap: 10px; min-height: 28px; font-weight: 600; color: var(--ink); transition: opacity .3s; }
+.demo-cap .dc-n { font-size: 13px; font-weight: 700; color: #fff; background: var(--serA); border-radius: 999px; padding: 2px 10px; }
+.demo-cap.fade { opacity: 0; }
+
+/* the little app inside the screen (sizes scale with the screen) */
+.demo { position: absolute; inset: 0; font-family: var(--font); color: var(--ink); font-size: 2.6cqw; line-height: 1.25; }
+.d-stripe { display: flex; height: .7cqw; } .d-stripe i { flex: 1; } .d-stripe i:nth-child(1) { background: var(--brand-orange); } .d-stripe i:nth-child(2) { background: var(--brand-blue); } .d-stripe i:nth-child(3) { background: var(--brand-green); }
+.d-head { display: flex; align-items: center; gap: 1.6cqw; background: #fff; padding: 1.6cqw 3cqw; border-bottom: 1px solid var(--line); }
+.d-logo { font-weight: 700; font-size: 2.2cqw; line-height: 1; } .d-logo b { color: var(--brand-orange); } .d-logo span { color: var(--brand-blue); }
+.d-title { font-weight: 700; font-size: 2.8cqw; border-left: 1px solid var(--line); padding-left: 1.6cqw; }
+.d-steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: .8cqw; padding: 2cqw 3cqw 0; }
+.d-steps i { height: .8cqw; border-radius: 1cqw; background: var(--line); transition: background .3s; }
+.d-steps i.done { background: var(--serA); opacity: .55; } .d-steps i.cur { background: var(--brand-orange); }
+.d-card { margin: 1.8cqw 3cqw 0; background: #fff; border: 1px solid var(--line); border-radius: 1.6cqw; padding: 2.4cqw 3cqw; min-height: 44cqw; box-shadow: 0 .6cqw 2cqw rgba(30,45,60,.06); }
+.d-card.in { animation: dIn .35s ease-out; }
+@keyframes dIn { from { opacity: 0; transform: translateX(3cqw); } to { opacity: 1; transform: none; } }
+.d-k { font-size: 1.7cqw; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--brand-orange); }
+.d-h { font-size: 4.2cqw; font-weight: 700; margin: .3cqw 0 2.2cqw; line-height: 1.1; }
+.d-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4cqw; }
+.d-tiles.two { grid-template-columns: repeat(2, 1fr); }
+.d-tile { border: 1px solid var(--line); border-radius: 1.2cqw; padding: 1.6cqw 1.8cqw; background: #fff; transition: background .2s, border-color .2s, box-shadow .2s; }
+.d-tile b { display: block; font-size: 2.7cqw; line-height: 1.15; } .d-tile small { color: var(--muted); font-size: 1.9cqw; }
+.d-tile.add { border-style: dashed; color: var(--sign); } .d-tile.add b { color: var(--sign); }
+.d-tile.on { background: var(--leaf); border-color: var(--sign); box-shadow: inset 0 0 0 1px var(--sign); }
+.d-foot { display: flex; justify-content: flex-end; margin-top: 2.4cqw; }
+.d-btn { background: var(--sign); color: #fff; font-weight: 700; font-size: 2.5cqw; border-radius: 1cqw; padding: 1.2cqw 2.4cqw; transition: transform .15s; }
+.d-btn.press { transform: scale(.94); }
+.d-row { display: grid; grid-template-columns: 1fr 1fr; gap: 2cqw; }
+.d-box { border: 1px solid var(--line); border-radius: 1.2cqw; padding: 1.8cqw; }
+.d-lbl { font-weight: 700; font-size: 2.5cqw; margin-bottom: 1.2cqw; }
+.d-stepper { display: flex; border: 1px solid var(--line); border-radius: 1cqw; overflow: hidden; width: 70%; }
+.d-stepper span { flex: 1; text-align: center; padding: 1cqw 0; font-size: 3.2cqw; font-weight: 700; }
+.d-stepper span:first-child, .d-stepper span:last-child { background: var(--surface-2); color: var(--sign); flex: .8; }
+.d-seg { display: flex; border: 1px solid var(--line); border-radius: 1cqw; overflow: hidden; }
+.d-seg span { flex: 1; text-align: center; padding: 1.1cqw 0; font-weight: 700; color: var(--muted); }
+.d-seg span.on { background: var(--sign); color: #fff; }
+.d-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 1.2cqw; overflow: hidden; }
+.d-kpi { background: #fff; padding: 1.6cqw 2cqw; } .d-kpi.hero { background: var(--leaf); grid-column: 1 / -1; }
+.d-kpi small { display: block; font-size: 1.6cqw; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.d-kpi b { display: block; font-size: 3cqw; margin-top: .3cqw; } .d-kpi.hero b { font-size: 6.4cqw; line-height: 1.05; color: var(--deep); }
+.d-bar { position: relative; height: 1.2cqw; border-radius: 1cqw; background: var(--surface-2); margin: 2.4cqw 0 0; }
+.d-bar i { position: absolute; top: 0; bottom: 0; border-radius: 1cqw; background: var(--serA); opacity: .6; width: 0; transition: width .9s ease-out; }
+.d-saved { margin-top: 1.8cqw; font-size: 2.3cqw; font-weight: 700; color: var(--good); opacity: 0; transition: opacity .4s; }
+.d-saved.show { opacity: 1; }
+.d-cursor { position: absolute; left: 0; top: 0; width: 4cqw; z-index: 5; transform: translate(70cqw, 40cqw); transition: transform .75s cubic-bezier(.5, 0, .2, 1); filter: drop-shadow(0 .3cqw .4cqw rgba(0,0,0,.25)); pointer-events: none; }
+.d-ripple { position: absolute; z-index: 4; width: 5cqw; height: 5cqw; margin: -2.5cqw 0 0 -2.5cqw; border-radius: 50%; background: var(--brand-orange); opacity: .45; animation: dRip .5s ease-out forwards; pointer-events: none; }
+@keyframes dRip { from { transform: scale(.2); } to { transform: scale(1.4); opacity: 0; } }
 
 @media (prefers-reduced-motion: no-preference) {
   .js-reveal .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
@@ -444,8 +496,17 @@ details.fold > summary h2 { font-weight: 600; }
         <li><span><b>Get your estimate.</b> Typical cost, a likely range and the invoices behind it, with a PDF to share.</span></li>
       </ol>
     </div>
-    <div class="hero-visual reveal" aria-label="Example estimate">
-      <div class="ex-card" id="exCard"></div>
+    <div class="hero-visual reveal">
+      <div class="imac-slot" id="imacSlot">
+      <figure class="imac" id="imac" role="button" tabindex="0" aria-label="Play the demo full size: choosing a profile, a school and a project, then getting an estimate">
+        <span class="imac-expand" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"/></svg>Click to expand</span>
+        <div class="imac-body"><div class="imac-screen"><div class="demo" id="demo" aria-hidden="true"></div></div></div>
+        <div class="imac-chin"></div>
+        <div class="imac-neck"></div>
+        <div class="imac-foot"></div>
+      </figure>
+      <p class="demo-cap" id="demoCap"><span class="dc-n"></span><span class="dc-t"></span></p>
+      </div>
     </div>
   </section>
 
@@ -725,6 +786,10 @@ details.fold > summary h2 { font-weight: 600; }
   </div>
 </main>
 <footer class="wrap" id="footer">Halton Catholic District School Board · Facilities Services · For internal use. Estimates are a preliminary budgeting guide based on past invoices, not a quote.</footer>
+<dialog class="demo-modal" id="demoModal" aria-label="App demo">
+  <button type="button" class="demo-close" id="demoClose" aria-label="Close demo">×</button>
+  <div class="demo-stage" id="demoStage"></div>
+</dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
@@ -1774,26 +1839,136 @@ const VIEWS = { "": "Home", "#profiles": "Profiles", "#estimate": "Estimate", "#
 const ARROW_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg>';
 function renderHome() {
   const counts = countByType();
-  // live example: the project type with the most invoices
-  const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
-  const e = top ? estimate(top) : null;
-  if (e && e.n) {
-    const vals = e.base.map(adjusted).sort((a, b) => a - b);
-    const lo = vals[0], hi = vals[vals.length - 1], span = hi - lo || 1, P = v => Math.max(0, Math.min(100, (v - lo) / span * 100));
-    $("exCard").innerHTML = `<div class="ex-top"><span class="ex-tag">Example estimate</span><span class="ex-live">Live data</span></div>
-      <div class="ex-type">${esc(top)}</div><div class="ex-sub">${esc(findType(top)?.category || "")} · 1 unit · no asbestos</div>
-      <div class="ex-big">${money(e.typical)}</div>
-      <div class="ex-range">
-        <div class="ex-axis"></div>
-        ${e.lo != null ? `<div class="ex-band" style="left:${P(e.lo)}%;width:${P(e.hi) - P(e.lo)}%"></div>` : ""}
-        ${vals.map(v => `<span class="ex-dot" style="left:${P(v)}%"></span>`).join("")}
-        <span class="ex-mid" style="left:${P(e.typical)}%"></span>
-        ${e.lo != null ? `<span class="ex-lbl" style="left:${Math.max(8, P(e.lo))}%">${short(e.lo)}</span><span class="ex-lbl" style="left:${Math.min(92, P(e.hi))}%">${short(e.hi)}</span>` : ""}
-      </div>
-      <div class="ex-foot"><span>Based on ${e.n} past invoices</span><span>${{ good: "Good", fair: "Fair", low: "Low" }[e.conf]} confidence</span></div>`;
-  }
+  startDemo();
   revealAll();
 }
+// ---------- homepage demo: a cursor walks through an estimate on the computer screen ----------
+const demo = { gen: 0, running: false };
+const dsleep = ms => new Promise(r => setTimeout(r, ms));
+function demoData() {
+  const counts = countByType();
+  let type = counts["Interior Door Replacement"] ? "Interior Door Replacement" : Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+  const cat = findType(type)?.category || categories()[0];
+  const types = typesIn(cat).filter(t => counts[t]).sort((a, b) => counts[b] - counts[a]);
+  const shown = [type, ...types.filter(t => t !== type)].slice(0, 4).sort((a, b) => (counts[b] || 0) - (counts[a] || 0));
+  const e = estimate(type), units = 3;
+  const schools = allSchools().slice(0, 5);
+  return { type, cat, shown, counts, e, units, schools, school: schools[1] || schools[0] || "Holy Trinity",
+    total: e.n ? e.typical * units : 0, lo: e.lo != null ? e.lo * units : null, hi: e.hi != null ? e.hi * units : null };
+}
+const CURSOR_SVG = '<svg class="d-cursor" viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.4L16 20l-2.6 1.2-3.2-7.4L5 18z" fill="#fff" stroke="#1f2a36" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+function demoShell() {
+  $("demo").innerHTML = `<div class="d-stripe"><i></i><i></i><i></i></div>
+    <div class="d-head"><span class="d-logo"><b>HALTON</b> <span>CATHOLIC</span></span><span class="d-title">Project Budget Estimator</span></div>
+    <div class="d-steps">${"<i></i>".repeat(6)}</div><div class="d-card" id="dCard"></div>${CURSOR_SVG}`;
+}
+function demoScene(n, html) {
+  document.querySelectorAll("#demo .d-steps i").forEach((el, k) => el.className = k < n ? "done" : k === n ? "cur" : "");
+  const c = $("dCard"); c.classList.remove("in"); void c.offsetWidth; c.classList.add("in");
+  c.innerHTML = `<div class="d-k">Step ${n + 1} of 6</div>` + html;
+}
+function demoCaption(n, text) {
+  const cap = $("demoCap"); cap.classList.add("fade");
+  setTimeout(() => { cap.querySelector(".dc-n").textContent = String(n).padStart(2, "0"); cap.querySelector(".dc-t").textContent = text; cap.classList.remove("fade"); }, 250);
+}
+async function demoClick(sel, alive) {
+  const box = $("demo"), el = box.querySelector(sel), cur = box.querySelector(".d-cursor");
+  if (!el || !cur) return;
+  const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const x = r.left - b.left + r.width * 0.55, y = r.top - b.top + r.height * 0.55;
+  cur.style.transform = `translate(${x}px, ${y}px)`;
+  await dsleep(800); if (!alive()) return;
+  const rip = document.createElement("span"); rip.className = "d-ripple"; rip.style.left = x + "px"; rip.style.top = y + "px"; box.appendChild(rip);
+  setTimeout(() => rip.remove(), 600);
+  el.classList.add(el.classList.contains("d-btn") ? "press" : "on");
+  setTimeout(() => el.classList.remove("press"), 150);
+  await dsleep(450);
+}
+const dTile = (t, sub, extra = "") => `<div class="d-tile${extra}"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>`;
+function demoFinal(d, animate) {
+  demoScene(5, `<div class="d-h">Estimate</div>
+    <div class="d-kpis"><div class="d-kpi hero"><small>Estimated total · ${esc(d.type)} · ${d.units} units</small><b id="dTotal">${money(animate ? 0 : d.total)}</b></div>
+    <div class="d-kpi"><small>Likely range</small><b>${d.lo != null ? `${short(d.lo)} – ${short(d.hi)}` : "—"}</b></div>
+    <div class="d-kpi"><small>Based on</small><b>${d.e.n} invoices</b></div></div>
+    <div class="d-bar"><i id="dBar" style="left:20%;${animate ? "" : "width:45%"}"></i></div>
+    <div class="d-saved${animate ? "" : " show"}" id="dSaved">✓ Saved to Jane Smith's history</div>`);
+}
+async function runDemo() {
+  const my = ++demo.gen, alive = () => my === demo.gen && !$("viewHome").hidden;
+  const d = demoData();
+  demoShell();
+  if (!d.e.n) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    demoFinal(d, false); $("demo").querySelector(".d-cursor").remove(); demoCaption(3, "Your estimate, in under a minute"); return;
+  }
+  while (alive()) {
+    demoCaption(1, "Choose your profile");
+    demoScene(0, `<div class="d-h">Create My Profile</div><div class="d-tiles">${dTile("Jane Smith", "3 schools · 5 estimates")}${dTile("Ross", "2 schools")}${dTile("+ Create a profile", "Type your name", " add")}</div>`);
+    await dsleep(900); if (!alive()) break;
+    await demoClick(".d-tile:nth-child(1)", alive); if (!alive()) break;
+
+    demoCaption(2, "Pick the school and the work");
+    demoScene(1, `<div class="d-h">School</div><div class="d-tiles">${d.schools.slice(0, 3).map(x => dTile(x)).join("")}${dTile("+ Add a school", "", " add")}</div>`);
+    await dsleep(700); if (!alive()) break;
+    await demoClick(".d-tile:nth-child(2)", alive); if (!alive()) break;
+
+    demoScene(2, `<div class="d-h">What kind of work is it?</div><div class="d-tiles two">${categories().slice(0, 4).map(c => dTile(c, `${typesIn(c).length} project types`)).join("")}</div>`);
+    await dsleep(700); if (!alive()) break;
+    await demoClick(`.d-tile:nth-child(${Math.max(1, categories().indexOf(d.cat) + 1)})`, alive); if (!alive()) break;
+
+    demoScene(3, `<div class="d-h">Which type of ${esc(d.cat.toLowerCase())} project?</div><div class="d-tiles two">${d.shown.map(t => dTile(t, `${d.counts[t] || 0} past invoices`)).join("")}</div>`);
+    await dsleep(700); if (!alive()) break;
+    await demoClick(`.d-tile:nth-child(${d.shown.indexOf(d.type) + 1})`, alive); if (!alive()) break;
+
+    demoCaption(3, "Add the details");
+    demoScene(4, `<div class="d-h">A few details</div><div class="d-row">
+      <div class="d-box"><div class="d-lbl">How many units?</div><div class="d-stepper"><span>−</span><span id="dUnits">1</span><span id="dPlus">+</span></div></div>
+      <div class="d-box"><div class="d-lbl">Is asbestos present?</div><div class="d-seg"><span class="on">No</span><span>Yes</span></div></div></div>
+      <div class="d-foot"><span class="d-btn" id="dSee">See estimate →</span></div>`);
+    await dsleep(700); if (!alive()) break;
+    for (let u = 2; u <= d.units; u++) { await demoClick("#dPlus", alive); if (!alive()) break; $("dUnits").textContent = u; $("dPlus").classList.remove("on"); }
+    if (!alive()) break;
+    await demoClick("#dSee", alive); if (!alive()) break;
+
+    demoCaption(4, "Get your estimate");
+    demoFinal(d, true);
+    $("demo").querySelector(".d-cursor").style.transform = "translate(88cqw, 52cqw)";
+    await dsleep(200);
+    $("dBar").style.width = "45%";
+    const t0 = performance.now(), dur = 1100;
+    while (alive()) {
+      const k = Math.min(1, (performance.now() - t0) / dur), ease = 1 - Math.pow(1 - k, 3);
+      $("dTotal").textContent = money(d.total * ease);
+      if (k >= 1) break; await dsleep(30);
+    }
+    if (!alive()) break;
+    $("dSaved").classList.add("show");
+    await dsleep(3600);
+  }
+}
+function startDemo() { if (!$("demo")) return; runDemo(); }
+// click the computer to watch the demo full size (the same screen moves into the pop-up, then back)
+function openDemo() {
+  const m = $("demoModal"); if (m.open) return;
+  $("demoStage").append($("imac"), $("demoCap"));
+  $("imac").setAttribute("tabindex", "-1");
+  m.showModal(); $("demoClose").focus(); startDemo();
+}
+function restoreDemo() {
+  if ($("imacSlot").contains($("imac"))) return;
+  $("imacSlot").append($("imac"), $("demoCap"));
+  $("imac").setAttribute("tabindex", "0");
+  startDemo();
+}
+function closeDemo() { if ($("demoModal").open) $("demoModal").close(); restoreDemo(); }
+$("demoModal").addEventListener("close", restoreDemo);
+$("demoModal").addEventListener("cancel", e => { e.preventDefault(); closeDemo(); }); // Esc key
+$("imac").addEventListener("click", () => { if (!$("demoModal").open) openDemo(); });
+$("imac").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && !$("demoModal").open) { e.preventDefault(); openDemo(); } });
+$("demoClose").addEventListener("click", closeDemo);
+$("demoModal").addEventListener("click", e => { if (e.target === $("demoModal") || e.target === $("demoStage")) closeDemo(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) demo.gen++; else if (!$("viewHome").hidden) startDemo(); });
+
 function revealAll() {
   if (!("IntersectionObserver" in window)) return;
   document.documentElement.classList.add("js-reveal");
