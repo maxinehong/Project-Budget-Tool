@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Project Budget Estimator server.
+"""Budget Estimator server.
 
 Serves the estimator page and keeps everyone's profiles (name, schools and
 estimate history) in profiles.json next to this file. Uses only Python's
@@ -289,7 +289,7 @@ if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     ip = lan_ip()
-    print("\n  Project Budget Estimator is running.\n")
+    print("\n  Budget Estimator is running.\n")
     print(f"  On this computer:     http://localhost:{port}")
     if ip:
         print(f"  For others on the network: http://{ip}:{port}")
