@@ -322,12 +322,12 @@ details.fold > summary h2 { font-weight: 600; }
 /* ================= Homepage ================= */
 :root { --deep: #34495c; --deep-2: #415a70; }
 .home-nav { display: none; align-items: center; gap: 6px 22px; flex-wrap: wrap; }
-.is-home .home-nav { display: flex; }
-.is-home .titles, .is-home .mast-right { display: none; }
-.is-home .masthead { border-bottom-color: transparent; padding: 14px 0; }
-.is-home .masthead .wrap { align-items: center; }
-.is-home .brand img { height: 52px; }
-.is-home footer { padding-top: 24px; }
+.slim .home-nav { display: flex; }
+.slim .titles, .slim .mast-right { display: none; }
+.slim .masthead { border-bottom-color: transparent; padding: 14px 0; }
+.slim .masthead .wrap { align-items: center; }
+.slim .brand img { height: 52px; }
+.slim footer { padding-top: 24px; }
 .hn-link { background: none; border: 0; padding: 6px 2px; color: var(--ink); font-weight: 600; font-size: 15px; position: relative; }
 .hn-link::after { content: ""; position: absolute; left: 0; right: 100%; bottom: 2px; height: 2px; background: var(--brand-orange); transition: right .2s; }
 .hn-link:hover::after { right: 0; }
@@ -350,7 +350,34 @@ details.fold > summary h2 { font-weight: 600; }
 .pill.ghostw .pill-ico { background: rgba(255,255,255,.14); color: #fff; }
 .pill.ghostw:hover { border-color: #fff; }
 
-.is-home footer { display: none; }
+.slim footer { display: none; }
+.is-picking .home-nav .pill { display: none; }
+/* minimal profile chooser */
+.two-tone { font-size: clamp(32px, 4.6vw, 58px); font-weight: 700; letter-spacing: -.025em; line-height: 1.04; color: var(--ink); }
+.tile.person.add { justify-content: flex-start; }
+.chooser { padding: 7vh 0 48px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.chooser .two-tone { margin: 6px 0 26px; }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; width: 100%; }
+.tile.person { flex-direction: row; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px; border-color: transparent; background: var(--surface); box-shadow: 0 1px 2px rgba(30,45,60,.05); }
+.tile.person:hover { border-color: var(--line); background: var(--surface); box-shadow: 0 8px 24px rgba(30,45,60,.08); }
+.tile.person .avatar { width: 46px; height: 46px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--leaf); color: var(--leaf-ink); font-weight: 700; font-size: 16px; letter-spacing: .02em; }
+.tile.person:nth-child(3n+2) .avatar { background: #fbf1e6; color: #a06a32; }
+.tile.person:nth-child(3n+3) .avatar { background: #eff4e9; color: #5e7a44; }
+.tile.person .p-text { display: flex; flex-direction: column; min-width: 0; }
+.tile.person .t-title { font-size: 17px; }
+.tile.person.add { background: transparent; border: 1px dashed var(--line); box-shadow: none; }
+.tile.person.add .avatar { background: transparent; border: 1px dashed var(--sign); color: var(--sign); font-size: 22px; font-weight: 400; }
+.tile.person.add:hover { border-color: var(--sign); }
+.create-min { margin-top: 18px; width: 100%; }
+.store-note { margin: 22px 0 0; font-size: 13px; color: var(--muted); }
+/* swipe between the homepage and the next page */
+@media (prefers-reduced-motion: no-preference) {
+  .swipe-out { animation: swOut .55s cubic-bezier(.7, 0, .3, 1) forwards; }
+  .swipe-in { animation: swIn .65s cubic-bezier(.2, .8, .2, 1); }
+}
+@keyframes swOut { to { transform: translateY(-55vh); opacity: 0; } }
+@keyframes swIn { from { transform: translateY(70px); opacity: 0; } to { transform: none; opacity: 1; } }
+body.swiping { overflow: hidden; }
 .is-home #viewHome { min-height: calc(100vh - 90px); display: flex; align-items: center; }
 .how-panel { margin: 22px 0 0; padding: 0; list-style: none; counter-reset: how; display: flex; flex-direction: column; gap: 10px; max-width: 52ch; }
 .how-panel li { counter-increment: how; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: baseline; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; color: var(--muted); }
@@ -630,20 +657,17 @@ details.fold > summary h2 { font-weight: 600; }
 <!-- ================= MY PROFILE (#profile) ================= -->
 <main class="wrap" id="viewProfile" hidden>
   <div class="layout">
-    <div id="pfChooser" class="layout" style="padding:0">
-    <div class="quiet-note" id="storeNote"></div>
-    <section class="panel" aria-labelledby="pl-h">
-      <div class="panel-head"><h2 id="pl-h">Choose your profile</h2><span class="hint" id="plCount"></span></div>
-      <div class="panel-body">
-        <div class="tiles" id="pfTiles"></div>
-        <form class="inline-add" id="pfCreateForm" hidden autocomplete="off" style="margin-top:12px">
-          <label class="field">Your name<input id="pfCreateName" maxlength="80" placeholder="e.g. Jane Smith"></label>
-          <button type="submit" class="btn solid big">Create profile</button>
-          <button type="button" class="btn ghost" id="pfCreateCancel">Cancel</button>
-          <span class="msg err" id="pfCreateMsg" role="status"></span>
-        </form>
-      </div>
-    </section>
+    <div id="pfChooser" class="chooser">
+      <span class="eyebrow">Your profile</span>
+      <h2 class="two-tone" id="pl-h">Who's estimating? <span>Pick your name.</span></h2>
+      <div class="people" id="pfTiles"></div>
+      <form class="inline-add create-min" id="pfCreateForm" hidden autocomplete="off">
+        <label class="field">Your name<input id="pfCreateName" maxlength="80" placeholder="e.g. Jane Smith"></label>
+        <button type="submit" class="pill dark">Create profile <span class="pill-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></span></button>
+        <button type="button" class="hn-link" id="pfCreateCancel">Cancel</button>
+        <span class="msg err" id="pfCreateMsg" role="status"></span>
+      </form>
+      <p class="store-note" id="storeNote"></p>
     </div>
     <div id="profileBody">
       <div><button type="button" class="btn ghost" data-view="profiles">← Switch profile</button></div>
@@ -973,15 +997,14 @@ function fmtDate(iso) {
 }
 function renderProfile() {
   const p = me();
-  $("storeNote").innerHTML = store.mode === "server"
-    ? "Profiles are saved on the shared server, so they show up on any computer that uses this address."
-    : "Profiles are saved in this browser only, on this computer. To share them across computers, open the estimator from the Budget Tool server instead.";
+  $("storeNote").textContent = store.mode === "server" ? "Profiles are shared with everyone who uses this address." : "Profiles are saved in this browser only.";
   const picking = location.hash !== "#profile";
   $("pfChooser").hidden = !picking; $("profileBody").hidden = picking || !p;
-  $("plCount").textContent = `${state.profiles.length} profile${state.profiles.length === 1 ? "" : "s"}`;
+  const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+  const person = (id, avatar, name, sub, extra = "") => `<button type="button" class="tile person${extra}" data-value="${esc(id)}" aria-pressed="${state.sel.profile === id}"><span class="avatar">${esc(avatar)}</span><span class="p-text"><span class="t-title">${esc(name)}</span><span class="t-sub">${sub}</span></span></button>`;
   $("pfTiles").innerHTML = state.profiles.slice().sort((a, b) => a.name.localeCompare(b.name))
-    .map(x => tile(x.id, x.name, `${x.schools.length} school${x.schools.length === 1 ? "" : "s"} · ${x.history.length} estimate${x.history.length === 1 ? "" : "s"}`, state.sel.profile === x.id)).join("") +
-    tile("__new__", "+ Create a profile", "Type your name to start", false, " add");
+    .map(x => person(x.id, initials(x.name), x.name, `${x.history.length} estimate${x.history.length === 1 ? "" : "s"}`)).join("") +
+    person("__new__", "+", "New profile", "Add your name", " add");
   $("schoolList").innerHTML = allSchools().map(x => `<option value="${esc(x)}">`).join("");
   if (!p) return;
   $("pf-h").textContent = p.name;
@@ -1990,6 +2013,8 @@ function setView() {
   const home = h === "", est = h === "#estimate", prof = h === "#profile", pick = h === "#profiles", edit = h === "#edit";
   $("viewHome").hidden = !home; $("viewEstimate").hidden = !est; $("viewEdit").hidden = !edit; $("viewProfile").hidden = !(pick || prof);
   document.body.classList.toggle("is-home", home);
+  document.body.classList.toggle("is-picking", pick);
+  document.body.classList.toggle("slim", home || pick);
   document.querySelectorAll("#topnav [data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === "profiles" ? prof || pick : "#" + b.dataset.view === h)));
   $("pdfBtn").hidden = !est || state.step !== 5;
   document.body.classList.toggle("edit-mode", edit);
@@ -2001,7 +2026,18 @@ function setView() {
   window.scrollTo(0, 0);
 }
 const goView = v => { const h = v ? "#" + v : ""; if (location.hash === h) setView(); else if (h) location.hash = v; else { history.pushState("", "", location.pathname + location.search); setView(); } };
-document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => goView(b.dataset.view)));
+// leaving the homepage: it swipes up, then the next page rises in
+function swipeTo(v) {
+  const home = $("viewHome");
+  if (home.hidden || document.body.classList.contains("swiping") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return goView(v);
+  document.body.classList.add("swiping"); home.classList.add("swipe-out");
+  setTimeout(() => {
+    goView(v); home.classList.remove("swipe-out"); document.body.classList.remove("swiping");
+    const next = $({ profiles: "viewProfile", profile: "viewProfile", edit: "viewEdit", estimate: "viewEstimate" }[v] || "viewHome");
+    if (next) { next.classList.remove("swipe-in"); void next.offsetWidth; next.classList.add("swipe-in"); setTimeout(() => next.classList.remove("swipe-in"), 700); }
+  }, 520);
+}
+document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => swipeTo(b.dataset.view)));
 $("homeLink").addEventListener("click", e => { e.preventDefault(); goView(""); });
 document.querySelector("[data-home-how]").addEventListener("click", e => {
   const open = $("howPanel").hidden; $("howPanel").hidden = !open; e.currentTarget.setAttribute("aria-expanded", String(open));
