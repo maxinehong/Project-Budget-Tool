@@ -23,6 +23,7 @@ from urllib.parse import unquote, urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(HERE, "profiles.json")
+INV_DB = os.path.join(HERE, "invoices.json")   # invoices added or deleted on the website
 LOCK = threading.Lock()
 
 # Only these files are served. The data spreadsheet and this script are not.
@@ -53,6 +54,49 @@ def save(data):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1, ensure_ascii=False)
     os.replace(tmp, DB)
+
+
+def load_inv():
+    try:
+        with open(INV_DB, encoding="utf-8") as f:
+            d = json.load(f)
+        if isinstance(d, dict):
+            return {"adds": d.get("adds") or [], "dels": d.get("dels") or [], "types": d.get("types") or [], "settings": d.get("settings")}
+    except FileNotFoundError:
+        pass
+    except (ValueError, OSError) as e:
+        if os.path.exists(INV_DB):
+            os.replace(INV_DB, INV_DB + f".damaged-{int(time.time())}")
+        print("invoices.json could not be read, started fresh:", e)
+    return {"adds": [], "dels": [], "types": [], "settings": None}
+
+
+def save_inv(d):
+    tmp = INV_DB + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(d, f, indent=1, ensure_ascii=False)
+    os.replace(tmp, INV_DB)
+
+
+def clean_invoice(x):
+    """Keep only the known invoice fields, with sensible types. Returns None if unusable."""
+    if not isinstance(x, dict):
+        return None
+    try:
+        inv = {
+            "id": clean(x.get("id"), 60), "category": clean(x.get("category"), 60), "type": clean(x.get("type"), 120),
+            "year": int(x.get("year")), "units": max(1, float(x.get("units"))), "total": float(x.get("total")),
+            "asbestos": "Y" if str(x.get("asbestos")).upper() == "Y" else "N",
+            "school": clean(x.get("school"), 120), "vendor": clean(x.get("vendor"), 120),
+            "notes": clean(x.get("notes"), 500), "addedOn": clean(x.get("addedOn"), 20),
+        }
+    except (TypeError, ValueError):
+        return None
+    if inv["units"] == int(inv["units"]):
+        inv["units"] = int(inv["units"])
+    if not inv["id"] or not inv["type"] or not inv["category"] or inv["total"] <= 0:
+        return None
+    return inv
 
 
 def clean(s, n=MAX_NAME):
@@ -100,6 +144,9 @@ class Handler(SimpleHTTPRequestHandler):
         if p[:2] == ["api", "profiles"] and len(p) == 2:
             with LOCK:
                 return self.reply(200, load())
+        if p == ["api", "invoices"]:
+            with LOCK:
+                return self.reply(200, load_inv())
         name = "/".join(p) or "index.html"
         if name not in PUBLIC:
             return self.send_error(404)
@@ -121,6 +168,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def api(self, method):
         p = self.parts()
+        if p == ["api", "invoices"] and method == "POST":
+            return self.invoices()
         if p[:2] != ["api", "profiles"]:
             return self.reply(404, {"error": "not found"})
         try:
@@ -133,6 +182,40 @@ class Handler(SimpleHTTPRequestHandler):
             if out[0] < 300:
                 save(data)
         return self.reply(*out)
+
+    def invoices(self):
+        """POST /api/invoices {adds, dels, types, settings}: apply one person's changes, return everything."""
+        try:
+            body = self.body()
+        except ValueError:
+            return self.reply(400, {"error": "bad request"})
+        with LOCK:
+            d = load_inv()
+            ids = {a["id"] for a in d["adds"]}
+            added = 0
+            for x in (body.get("adds") or [])[:5000]:
+                inv = clean_invoice(x)
+                if inv and inv["id"] not in ids:
+                    d["adds"].append(inv); ids.add(inv["id"]); added += 1
+            for i in (body.get("dels") or [])[:5000]:
+                i = clean(i, 60)
+                if i in ids:  # an invoice added on the website: just remove it
+                    d["adds"] = [a for a in d["adds"] if a["id"] != i]; ids.discard(i)
+                elif i and i not in d["dels"]:
+                    d["dels"].append(i)
+            names = {t["type"].lower() for t in d["types"]}
+            for t in (body.get("types") or [])[:500]:
+                if isinstance(t, dict) and clean(t.get("type"), 120) and clean(t.get("type"), 120).lower() not in names:
+                    d["types"].append({"category": clean(t.get("category"), 60), "type": clean(t.get("type"), 120)})
+                    names.add(t["type"].lower())
+            st = body.get("settings")
+            if isinstance(st, dict):
+                try:
+                    d["settings"] = {"inflation": max(0.0, min(0.25, float(st["inflation"]))), "asbestos": max(0.0, min(2.0, float(st["asbestos"])))}
+                except (KeyError, TypeError, ValueError):
+                    pass
+            save_inv(d)
+        return self.reply(200, d)
 
     def route(self, method, p, body, data):
         # POST /api/profiles {name}
@@ -211,6 +294,7 @@ if __name__ == "__main__":
     if ip:
         print(f"  For others on the network: http://{ip}:{port}")
     print(f"\n  Profiles are saved in {DB}")
+    print(f"  Invoices added on the website are saved in {INV_DB}")
     print("  Keep this window open. Press Ctrl+C to stop.\n")
     try:
         srv.serve_forever()

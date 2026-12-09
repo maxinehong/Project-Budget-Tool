@@ -728,7 +728,8 @@ body.swiping { overflow: hidden; }
       <div class="status"><span class="light" id="dataLight"></span><div><b id="dataTitle">Loading…</b><small id="dataSub"></small></div></div>
       <div class="actions">
         <button type="button" class="btn" id="reopenBtn" hidden>Reopen</button>
-        <button type="button" class="btn solid" id="openBtn">Open data file</button>
+        <button type="button" class="btn" id="webBtn" hidden>Use the website's data</button>
+        <button type="button" class="btn" id="openBtn">Use an Excel file instead</button>
         <button type="button" class="btn" id="retryBtn" hidden>Retry save</button>
         <button type="button" class="btn" id="downloadBtn">Download data file</button>
       </div>
@@ -835,7 +836,7 @@ const $ = id => document.getElementById(id);
 // ---------- state ----------
 const state = {
   data: clone(SEED),
-  source: "builtin",        // builtin | file (saved in place) | upload (must download to save)
+  source: "web",            // web (saved by the website: server or this browser) | file (Excel, saved in place) | upload (Excel, must download to save)
   handle: null,
   fileName: "",
   pending: { adds: [], dels: [], types: [], settings: null },
@@ -1162,7 +1163,8 @@ function renderSettings() {
   if (document.activeElement !== $("setAsb")) $("setAsb").value = Math.round(st.asbestos * 1000) / 10;
   document.querySelectorAll(".inflTxt").forEach(el => (el.textContent = pct(st.inflation)));
   document.querySelectorAll(".asbTxt").forEach(el => (el.textContent = pct(st.asbestos)));
-  $("setNote").textContent = editable() ? "Changes here are saved to the data file for everyone." : "Changes here only last until you close this page. Open the data file to save them for everyone.";
+  $("setNote").textContent = state.source === "web" ? (invStore.mode === "server" ? "Changes here are saved for everyone straight away." : "Changes here are saved in this browser only.")
+    : state.source === "file" ? "Changes here are saved to the Excel file." : "Changes here are included when you download the updated file.";
 }
 
 // ---------- rendering: results ----------
@@ -1296,17 +1298,26 @@ function syncAddToSelection() {
 // ---------- data bar ----------
 function renderDataBar() {
   const light = $("dataLight"), n = state.data.invoices.length, pc = pendingCount();
-  $("reopenBtn").hidden = !(state.source === "builtin" && renderDataBar.lastHandle);
+  const web = state.source === "web";
+  $("reopenBtn").hidden = true;
+  $("webBtn").hidden = web;
   if (renderDataBar.lastHandle) $("reopenBtn").textContent = `Reopen ${renderDataBar.lastHandle.name}`;
-  $("retryBtn").hidden = !(state.source === "file" && state.saveError);
-  $("openBtn").textContent = state.source === "builtin" ? "Open data file" : "Open a different file";
-  $("openBtn").className = state.source === "builtin" ? "btn solid" : "btn";
+  $("retryBtn").hidden = !((state.source === "file" || web) && state.saveError);
+  $("openBtn").textContent = web ? "Use an Excel file instead" : "Open a different file";
+  $("openBtn").className = "btn";
   $("downloadBtn").textContent = state.source === "upload" && pc ? `Download updated file (${pc} change${pc === 1 ? "" : "s"})` : "Download data file";
   $("downloadBtn").className = state.source === "upload" && pc ? "btn solid" : "btn";
   let title, sub, cls;
-  if (state.source === "builtin") {
-    cls = "warn"; title = `Built-in starting data · ${n} invoices`;
-    sub = "View only. Open the shared data file (Budget Tool Data.xlsx) to see the latest invoices and to add or delete them.";
+  if (web) {
+    const shared = invStore.mode === "server";
+    if (state.saveError) { cls = "bad"; title = `${n} invoices · not saved`; sub = state.saveError; }
+    else if (state.saving) { cls = "warn"; title = `${n} invoices · saving…`; sub = ""; }
+    else {
+      cls = shared ? "ok" : "warn"; title = `${n} invoices` + (shared ? " · shared with everyone" : " · saved in this browser");
+      sub = (shared ? "Invoices you add, import or delete here are saved on the server straight away, and everyone's estimates update."
+        : "Invoices you add here are saved in this browser on this computer only. To share them with everyone, use the Budget Tool server address.")
+        + (state.savedAt ? ` Last saved ${state.savedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : "");
+    }
   } else if (state.source === "file") {
     if (state.saveError) { cls = "bad"; title = `${state.fileName} · not saved`; sub = state.saveError; }
     else if (state.saving) { cls = "warn"; title = `${state.fileName} · saving…`; sub = `${n} invoices`; }
@@ -1317,8 +1328,8 @@ function renderDataBar() {
   }
   light.className = "light " + cls;
   $("dataTitle").textContent = title; $("dataSub").textContent = sub;
-  $("plate").textContent = state.source === "builtin" ? `Built-in data · ${n} invoices` : `${state.fileName} · ${n} invoices`;
-  $("dataNote").hidden = state.source !== "builtin";
+  $("plate").textContent = web ? `${n} invoices` : `${state.fileName} · ${n} invoices`;
+  $("dataNote").hidden = true;
   $("dataNoteText").textContent = renderDataBar.lastHandle
     ? `Showing the built-in invoice data. Load the shared data file to include the newest invoices.`
     : `Showing the built-in invoice data. To include the newest invoices, load the shared data file (Budget Tool Data.xlsx).`;
@@ -1484,22 +1495,78 @@ function confirmDiscard() {
   return !(state.source === "upload" && pc) || confirm(`You have ${pc} change${pc === 1 ? "" : "s"} that haven't been downloaded yet. Open another file and lose them?`);
 }
 
-// Saving re-reads the file first and re-applies only *this* person's changes,
-// so invoices someone else saved in the meantime aren't wiped out.
-function applyPending(data) {
-  const p = state.pending, dels = new Set(p.dels);
+// ---------- invoices saved by the website (no Excel file needed) ----------
+// Everything added on the site is kept as changes on top of the built-in data:
+// on the shared server (server.py) when there is one, otherwise in this browser.
+const INV_KEY = "budget-tool-invoices";
+const emptyChanges = () => ({ adds: [], dels: [], types: [], settings: null });
+function applyChanges(data, ch) {
+  const dels = new Set(ch.dels || []);
   data.invoices = data.invoices.filter(i => !dels.has(i.id));
   const ids = new Set(data.invoices.map(i => i.id));
-  for (const a of p.adds) if (!ids.has(a.id) && !dels.has(a.id)) data.invoices.push(a);
-  for (const t of p.types) if (!data.types.some(x => norm(x.type) === norm(t.type))) data.types.push(t);
-  if (p.settings) data.settings = { ...p.settings };
+  for (const a of ch.adds || []) if (!ids.has(a.id) && !dels.has(a.id)) { data.invoices.push(a); ids.add(a.id); }
+  for (const t of ch.types || []) if (!data.types.some(x => norm(x.type) === norm(t.type))) data.types.push(t);
+  if (ch.settings) data.settings = { ...ch.settings };
   return data;
 }
+const invStore = {
+  mode: "local", saved: emptyChanges(),
+  async init() {
+    if (location.protocol.startsWith("http")) {
+      try {
+        const r = await fetch("api/invoices", { cache: "no-store" });
+        if (r.ok && (r.headers.get("content-type") || "").includes("json")) { this.mode = "server"; this.saved = await r.json(); return; }
+      } catch (e) {}
+    }
+    try { this.saved = JSON.parse(localStorage.getItem(INV_KEY)) || emptyChanges(); } catch (e) { this.saved = emptyChanges(); }
+  },
+  async push(ch) {
+    if (this.mode === "server") {
+      const r = await fetch("api/invoices", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ch) });
+      if (!r.ok) throw new Error("The server didn't accept the change.");
+      this.saved = await r.json(); return;
+    }
+    // this browser only: same rules as the server
+    const d = this.saved, ids = new Set(d.adds.map(a => a.id));
+    for (const a of ch.adds) if (!ids.has(a.id)) { d.adds.push(a); ids.add(a.id); }
+    for (const i of ch.dels) { if (ids.has(i)) { d.adds = d.adds.filter(a => a.id !== i); ids.delete(i); } else if (!d.dels.includes(i)) d.dels.push(i); }
+    for (const t of ch.types) if (!d.types.some(x => norm(x.type) === norm(t.type))) d.types.push(t);
+    if (ch.settings) d.settings = { ...ch.settings };
+    localStorage.setItem(INV_KEY, JSON.stringify(d));
+  },
+};
+function useWebData(quiet) {
+  state.source = "web"; state.fileName = ""; state.handle = null; state.saveError = ""; state.skipped = 0;
+  state.pending = emptyChanges();
+  state.data = applyChanges(clone(SEED), invStore.saved);
+  renderAll();
+  if (!quiet) toast("Showing the website's invoice data.");
+}
+async function saveWeb() {
+  if (!pendingCount()) return;
+  const ch = state.pending; state.pending = emptyChanges();
+  state.saving = true; state.saveError = ""; renderDataBar();
+  try {
+    await invStore.push(ch);
+    state.data = applyChanges(clone(SEED), invStore.saved);
+    state.savedAt = new Date();
+  } catch (e) {
+    // keep the changes so "Retry save" can send them again
+    state.pending = { adds: [...ch.adds, ...state.pending.adds], dels: [...ch.dels, ...state.pending.dels], types: [...ch.types, ...state.pending.types], settings: state.pending.settings || ch.settings };
+    state.saveError = invStore.mode === "server" ? "Couldn't reach the server, so this change isn't saved yet. Check the server is running, then click “Retry save”." : "Couldn't save in this browser. Your browser may be blocking site storage.";
+  }
+  state.saving = false;
+  renderAll();
+}
+
+// Saving re-reads the file first and re-applies only *this* person's changes,
+// so invoices someone else saved in the meantime aren't wiped out.
+function applyPending(data) { return applyChanges(data, state.pending); }
 let saveChain = Promise.resolve();
 function commit() {
   renderAll();
-  if (state.source !== "file") return;
-  saveChain = saveChain.then(saveToHandle);
+  if (state.source === "web") saveChain = saveChain.then(saveWeb);
+  else if (state.source === "file") saveChain = saveChain.then(saveToHandle);
 }
 async function saveToHandle() {
   if (!pendingCount()) return;
@@ -1524,7 +1591,7 @@ async function saveToHandle() {
 }
 function downloadData() {
   if (!needXLSX()) return;
-  const name = state.source === "builtin" ? "Budget Tool Data.xlsx" : state.fileName;
+  const name = state.source === "web" ? "Budget Tool Data.xlsx" : state.fileName;
   XLSX.writeFile(buildWorkbook(state.data), name);
   if (state.source === "upload") { state.pending = { adds: [], dels: [], types: [], settings: null }; renderDataBar(); toast(`Downloaded ${name}. Replace the file on SharePoint with it.`); }
 }
@@ -1567,7 +1634,7 @@ function addInvoice() {
 }
 function deleteInvoice(id) {
   const i = state.data.invoices.find(x => x.id === id); if (!i) return;
-  if (!confirm(`Delete this invoice?\n\n${i.year} · ${i.type} · ${money2(i.total)}${i.school ? " · " + i.school : ""}\n\nThis removes it from the data file for everyone.`)) return;
+  if (!confirm(`Delete this invoice?\n\n${i.year} · ${i.type} · ${money2(i.total)}${i.school ? " · " + i.school : ""}\n\nThis removes it from everyone's estimates.`)) return;
   state.data.invoices = state.data.invoices.filter(x => x.id !== id);
   const wasNew = state.pending.adds.findIndex(a => a.id === id);
   if (wasNew >= 0 && state.source !== "file") state.pending.adds.splice(wasNew, 1); else state.pending.dels.push(id);
@@ -1854,7 +1921,8 @@ $("reopenBtn").addEventListener("click", async () => {
   try { if ((await h.requestPermission({ mode: "readwrite" })) !== "granted") return; } catch (e) { return; }
   await openHandle(h);
 });
-$("retryBtn").addEventListener("click", () => { saveChain = saveChain.then(saveToHandle); });
+$("retryBtn").addEventListener("click", () => { saveChain = saveChain.then(state.source === "web" ? saveWeb : saveToHandle); });
+$("webBtn").addEventListener("click", () => { if (confirmDiscard()) useWebData(); });
 $("downloadBtn").addEventListener("click", downloadData);
 $("tplBtn").addEventListener("click", downloadTemplate);
 $("impBtn").addEventListener("click", () => { if (!needXLSX()) return; $("impInput").value = ""; $("impInput").click(); });
@@ -1863,7 +1931,7 @@ $("impConfirm").addEventListener("click", confirmImport);
 $("impCancel").addEventListener("click", () => { state.importRows = null; $("impPreview").hidden = true; $("impMsg").textContent = ""; });
 $("pdfBtn").addEventListener("click", downloadPdf);
 window.addEventListener("beforeunload", e => {
-  if ((state.source === "upload" && pendingCount()) || (state.source === "file" && (state.saving || state.saveError))) { e.preventDefault(); e.returnValue = ""; }
+  if ((state.source === "upload" && pendingCount()) || ((state.source === "file" || state.source === "web") && (state.saving || state.saveError))) { e.preventDefault(); e.returnValue = ""; }
 });
 
 // ---------- screens: profile chooser (default, the first page), #profile, #estimate, #edit ----------
@@ -2072,16 +2140,8 @@ store.init().then(() => {
   if (!me()) { state.sel.profile = ""; }
   renderAll(); setView();
 });
-(async () => {
-  if (!HAS_FS) return;
-  try {
-    const h = await idbGet("handle");
-    if (!h) return;
-    renderDataBar.lastHandle = h;
-    if ((await h.queryPermission({ mode: "readwrite" })) === "granted") await openHandle(h, true);
-    else renderDataBar();
-  } catch (e) {}
-})();
+// load the invoices saved by the website (on the server, or in this browser)
+invStore.init().then(() => { if (state.source === "web") useWebData(true); });
 </script>
 </body>
 </html>
