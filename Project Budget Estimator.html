@@ -191,10 +191,6 @@ details.fold[open] > summary { border-bottom: 1px solid var(--line); border-radi
 .masthead { background: var(--surface); padding: 18px 0 16px; }
 .brand { display: flex; align-items: center; gap: 14px 22px; flex-wrap: wrap; min-width: 0; }
 .brand img { height: 64px; width: auto; display: block; }
-.wordmark { font-weight: 700; line-height: .95; letter-spacing: .01em; font-size: 24px; }
-.wordmark .w-o { color: var(--brand-orange); }
-.wordmark .w-b { color: var(--brand-blue); }
-.wordmark small { display: block; color: var(--brand-green); font-size: 11.5px; letter-spacing: .09em; margin-top: 4px; }
 .titles { border-left: 2px solid var(--line); padding-left: 22px; min-width: 0; }
 @media (max-width: 640px) { .titles { border-left: 0; padding-left: 0; } }
 .dept { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-orange); margin-bottom: 2px; }
@@ -300,6 +296,139 @@ details.fold > summary h2 { font-weight: 600; }
 .kbd-hint kbd { font: inherit; font-size: 12px; font-weight: 600; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 6px; background: var(--surface-2); color: var(--ink); }
 @media (hover: none) { .kbd-hint { display: none; } }
 .btn.waiting { opacity: .45; }
+
+/* Profiles */
+.tile.add { border-style: dashed; background: transparent; color: var(--sign); justify-content: center; }
+.tile.add .t-title { color: var(--sign); }
+.inline-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.inline-add .field { flex: 1 1 260px; max-width: 420px; }
+.inline-add input { padding: 9px 10px; font-size: 15px; background: var(--surface); }
+.inline-add .msg { flex-basis: 100%; }
+.inline-add .msg:empty { display: none; }
+#viewProfile .layout > div#profileBody { display: flex; flex-direction: column; gap: 20px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; background: var(--leaf); color: var(--leaf-ink); border: 1px solid var(--leaf-line); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 14px; font-weight: 600; }
+.chip button { border: 0; background: transparent; color: var(--leaf-ink); width: 22px; height: 22px; border-radius: 50%; font-size: 15px; line-height: 1; padding: 0; }
+.chip button:hover { background: var(--bad); color: #fff; }
+.hist-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.hist-tools select { width: auto; max-width: 100%; }
+.hist-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.saved-note { font-size: 13px; color: var(--good); font-weight: 600; }
+.tile-tools { display: flex; justify-content: flex-start; margin-top: -6px; }
+.school-edit { display: flex; flex-direction: column; gap: 8px; }
+.se-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; }
+.se-row input { flex: 1 1 240px; max-width: 460px; padding: 8px 10px; font-size: 15px; background: var(--surface); }
+.se-row .msg { flex-basis: 100%; }
+.se-row .msg:empty { display: none; }
+.se-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+
+/* ================= Homepage ================= */
+:root { --deep: #34495c; --deep-2: #415a70; }
+.home-nav { display: none; align-items: center; gap: 6px 22px; flex-wrap: wrap; }
+.is-home .home-nav { display: flex; }
+.is-home .titles, .is-home .mast-right { display: none; }
+.is-home .masthead { border-bottom-color: transparent; padding: 14px 0; }
+.is-home .masthead .wrap { align-items: center; }
+.is-home .brand img { height: 52px; }
+.is-home footer { padding-top: 24px; }
+.hn-link { background: none; border: 0; padding: 6px 2px; color: var(--ink); font-weight: 600; font-size: 15px; position: relative; }
+.hn-link::after { content: ""; position: absolute; left: 0; right: 100%; bottom: 2px; height: 2px; background: var(--brand-orange); transition: right .2s; }
+.hn-link:hover::after { right: 0; }
+
+.pill { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; padding: 6px 6px 6px 18px; font-weight: 700; font-size: 15px; border: 1px solid transparent; transition: background .15s, transform .15s, box-shadow .15s; }
+.pill.big { padding: 8px 8px 8px 22px; font-size: 16px; }
+.pill-ico { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; transition: transform .2s; }
+.pill.big .pill-ico { width: 36px; height: 36px; }
+.pill-ico svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pill:hover .pill-ico { transform: rotate(45deg); }
+.pill.dark { background: var(--deep); color: #fff; }
+.pill.dark .pill-ico { background: #fff; color: var(--deep); }
+.pill.dark:hover { background: var(--deep-2); }
+.pill.soft { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.pill.soft .pill-ico { background: var(--leaf); color: var(--leaf-ink); }
+.pill.soft:hover { border-color: var(--sign); }
+.pill.white { background: #fff; color: var(--deep); }
+.pill.white .pill-ico { background: var(--deep); color: #fff; }
+.pill.ghostw { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
+.pill.ghostw .pill-ico { background: rgba(255,255,255,.14); color: #fff; }
+.pill.ghostw:hover { border-color: #fff; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 40px; align-items: center; padding-top: 56px; padding-bottom: 64px; }
+@media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); padding-top: 28px; } }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-orange); }
+.eyebrow::before { content: ""; width: 22px; height: 2px; background: currentColor; }
+.display { font-size: clamp(44px, 7.2vw, 96px); font-weight: 700; line-height: .98; letter-spacing: -.03em; margin: 18px 0 22px; color: var(--ink); text-wrap: balance; }
+.display .tone, .two-tone span { color: var(--serA); }
+.lede { font-size: clamp(17px, 1.6vw, 20px); color: var(--muted); max-width: 46ch; margin: 0 0 30px; }
+.hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.hero-visual { position: relative; padding: 18px 18px 40px; }
+.hero-visual::before, .hero-visual::after { content: ""; position: absolute; inset: 18px 18px 40px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+.hero-visual::before { transform: rotate(-5deg) translate(-10px, 14px); background: #eef3e8; }
+.hero-visual::after { transform: rotate(3deg) translate(8px, 10px); background: #faf1e6; }
+.ex-card { position: relative; z-index: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 24px 24px 22px; box-shadow: 0 18px 50px rgba(40,60,80,.12); display: flex; flex-direction: column; gap: 14px; }
+.ex-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.ex-tag { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.ex-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--good); background: #eef4e8; border-radius: 999px; padding: 3px 10px; }
+.ex-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
+.ex-type { font-size: 20px; font-weight: 700; }
+.ex-sub { color: var(--muted); font-size: 14px; margin-top: -10px; }
+.ex-big { font-size: clamp(40px, 4.6vw, 56px); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--deep); }
+.ex-range { position: relative; height: 54px; margin-top: 4px; }
+.ex-axis { position: absolute; left: 0; right: 0; top: 22px; height: 6px; border-radius: 3px; background: var(--surface-2); }
+.ex-band { position: absolute; top: 22px; height: 6px; border-radius: 3px; background: var(--serA); opacity: .55; }
+.ex-dot { position: absolute; top: 19px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--surface); border: 2px solid var(--serA); }
+.ex-mid { position: absolute; top: 12px; width: 3px; height: 26px; margin-left: -1.5px; border-radius: 2px; background: var(--accent); }
+.ex-lbl { position: absolute; top: 38px; font-size: 12px; color: var(--muted); transform: translateX(-50%); white-space: nowrap; }
+.ex-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; font-size: 13px; color: var(--muted); }
+
+.stats-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 40px; padding-top: 26px; padding-bottom: 26px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.strip-label { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.stats { display: flex; flex-wrap: wrap; gap: 18px 48px; flex: 1; justify-content: space-between; }
+.stat b { display: block; font-size: clamp(28px, 3.2vw, 40px); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--ink); }
+.stat span { font-size: 14px; color: var(--muted); }
+@media (max-width: 640px) { .stats-strip { flex-direction: column; align-items: flex-start; } .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 18px; } }
+
+.statement { padding-top: 72px; padding-bottom: 40px; }
+.statement p { margin: 0; font-size: clamp(24px, 3.1vw, 40px); line-height: 1.2; letter-spacing: -.015em; color: var(--muted); max-width: 30ch; font-weight: 600; }
+.statement b { color: var(--ink); font-weight: 700; }
+
+.home-sec { padding-top: 48px; padding-bottom: 40px; }
+.sec-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 24px; margin-bottom: 22px; }
+.two-tone { font-size: clamp(30px, 4.4vw, 56px); font-weight: 700; letter-spacing: -.025em; line-height: 1.02; }
+.two-tone.on-dark { color: #fff; }
+.two-tone.on-dark span { color: #e4c29b; }
+.rows { border-top: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: 56px minmax(0, 1.1fr) minmax(0, 1.6fr) auto 48px; gap: 16px; align-items: center; width: 100%; text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--line); padding: 26px 12px; color: var(--ink); transition: background .2s, padding .2s; }
+.row:hover { background: var(--surface); padding-left: 22px; }
+.row-n { font-size: 14px; font-weight: 700; color: var(--brand-orange); }
+.row-name { font-size: clamp(22px, 2.6vw, 32px); font-weight: 700; letter-spacing: -.015em; }
+.row-desc { color: var(--muted); font-size: 15px; }
+.row-count { font-size: 14px; font-weight: 600; color: var(--leaf-ink); background: var(--leaf); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+.row-arrow { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink); transition: background .2s, color .2s, transform .2s; }
+.row-arrow svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.row:hover .row-arrow { background: var(--deep); color: #fff; border-color: var(--deep); transform: rotate(45deg); }
+@media (max-width: 760px) { .row { grid-template-columns: 36px minmax(0, 1fr) 44px; } .row-desc, .row-count { grid-column: 2; } .row-arrow { grid-row: 1; grid-column: 3; } }
+
+.how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 820px) { .how { grid-template-columns: minmax(0, 1fr); } }
+.how-step { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px 24px; min-height: 230px; display: flex; flex-direction: column; gap: 10px; }
+.how-n { font-size: 56px; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--leaf-line); }
+.how-step:nth-child(1) .how-n { color: #e8c9a6; } .how-step:nth-child(2) .how-n { color: #b9cbdc; } .how-step:nth-child(3) .how-n { color: #c8d8b6; }
+.how-step h3 { font-size: 22px; margin-top: auto; }
+.how-step p { margin: 0; color: var(--muted); }
+
+.cta-band { background: var(--deep); margin-top: 56px; }
+.cta-inner { padding-top: 72px; padding-bottom: 72px; display: flex; flex-direction: column; gap: 28px; }
+.cta-inner .two-tone { max-width: 18ch; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .js-reveal .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+  .js-reveal .reveal.in { opacity: 1; transform: none; }
+}
+/* Home and section toggles */
+.home-link { display: block; border-radius: 6px; }
+.topnav button { padding: 7px 14px; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -308,25 +437,86 @@ details.fold > summary h2 { font-weight: 600; }
 <header class="masthead">
   <div class="wrap">
     <div class="brand">
-      <img id="logo" alt="Halton Catholic District School Board" hidden>
-      <div id="wordmark" class="wordmark"><span class="w-o">HALTON</span> <span class="w-b">CATHOLIC</span><small>DISTRICT SCHOOL BOARD</small></div>
+      <a href="#" id="homeLink" class="home-link" title="Home"><img id="logo" alt="Halton Catholic District School Board" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48c3ZnIGlkPSJhIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNDgiIGhlaWdodD0iODEiIHZpZXdCb3g9IjAgMCAyNDggODEiPjxwYXRoIGQ9Ik0yMTUuMzcsNDYuOThjLS4xMS43Mi0uMTYsMS40NS0uMTYsMi4xNywwLC40LjAyLjguMDUsMS4yLjA1LjU5LjEzLDEuMTcuMjUsMS43NS41NSwyLjYsMS44NSw0Ljk1LDMuOTksNi4yNSwxLjA4LjY1LDIuMzgsMS4wNCwzLjkxLDEuMDQsNC4xNCwwLDYuODctMi40Nyw3LjQ4LTYuNTZsLTMuNzgtLjQ4Yy0uMzgsMi4wNC0xLjMzLDMuOS0zLjcsMy45cy0zLjUyLTIuMzgtMy45MS00LjY3Yy0uMTUtLjg3LS4yLTEuNzItLjItMi40M3MuMDUtMS41Ni4yLTIuNDJjLjM5LTIuMjgsMS40My00LjY3LDMuOTEtNC42N3MzLjMyLDEuODYsMy43LDMuOTNsMy43OC0uNTFjLS42Ni00LjIxLTMuNC02LjU2LTcuNDgtNi41Ni0xLjUzLDAtMi44My4zOC0zLjkxLDEuMDQtMi4xNCwxLjI5LTMuNDQsMy42NS0zLjk5LDYuMjVsLS4xNC43N1oiIGZpbGw9IiMwMDdkYzIiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik0yMjYuMDgsNjUuODljLS40LTEuNDUtMS4yMS0yLjkzLTIuOTEtMi45My0xLjM4LDAtMi41Ny45OS0yLjU3LDIuNDIsMCw0LjEyLDkuODcsMS40Miw5Ljg3LDkuMjQsMCwyLjU2LTEuOTQsNi4zOC03LjExLDYuMzgtMy45OSwwLTYuODctMS45NC03LjUyLTYuMDNsNC4yLS42MmMuMzcsMS43OCwxLjI5LDMuMSwzLjI5LDMuMSwxLjY0LDAsMy4wMi0uODYsMy4wMi0yLjY3LDAtNC4yLTkuODYtMS43OC05Ljg2LTguOTEsMC0zLjc3LDMuMTgtNi40Niw2LjgyLTYuNDZzNi4yMywyLjI5LDYuNTgsNS44MmwtMy44MS42NloiIGZpbGw9IiM4YmM1M2YiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik0yMzcuMDksNjguMDNjMy4xNSwwLDYuMTIuMzYsNi4xMi0yLjU3cy0zLjEyLTIuNzEtNi4xMi0yLjcxdjUuMjhaTTIzOS44NSw3Ny4yOWMxLjI4LDAsMy43Ny4xNywzLjc3LTMuMDYsMC0yLjktMi40MS0zLjI4LTYuNTMtMi45OHY2LjA0aDIuNzZaTTIzMi44Miw4MC42NnYtMjEuMjZoNi4xM2M2Ljg5LDAsOC42NCwyLjQsOC42NCw1Ljg1LDAsMi0uOTYsMy40NC0yLjY4LDQuNCwxLjk0LjkzLDMuMDksMi43NiwzLjA5LDQuODksMCwzLjY2LTIuOTgsNi4xMi02Ljg3LDYuMTJoLTguMzFaIiBmaWxsPSIjOGJjNTNmIiBzdHJva2Utd2lkdGg9IjAiLz48cGF0aCBkPSJNMjM3LjY3LDM5LjIyYzcuNTYsMCwxMC4yNCw0LjM2LDEwLjI0LDEwLjExcy0yLjk0LDEwLjExLTguODYsMTAuMTFoLTYuMjR2LTIwLjIyaDQuODZaTTIzOC43NSw1Ni4wMWMzLjE3LDAsNS4wOC0yLjAzLDUuMDgtNy4xNSwwLTQuMjMtMS43OS02LjIxLTUuNTItNi4yMWgtMS41MXYxMy4zNWgxLjk1WiIgZmlsbD0iIzAwN2RjMiIgc3Ryb2tlLXdpZHRoPSIwIi8+PHJlY3QgeD0iMjA0LjE1IiB3aWR0aD0iNi44NiIgaGVpZ2h0PSI4MC42NiIgZmlsbD0iI2ZjYjgxMyIgc3Ryb2tlLXdpZHRoPSIwIi8+PHBvbHlnb24gcG9pbnRzPSIxOTIuNjEgMTguODcgMTkyLjYxIDAgMTgyLjkgMCAxODIuOSAxOC44NyAxNjQuNDkgMTguODcgMTY0LjQ5IDI4LjY2IDE4Mi45IDI4LjY2IDE4Mi45IDgwLjY2IDE5Mi42MSA4MC42NiAxOTIuNjEgMjguNjYgMjExLjAyIDI4LjY2IDIxMS4wMiAxOC44NyAxOTIuNjEgMTguODciIGZpbGw9IiNmNzk3MWQiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik03LjIzLDguNnY5LjkxaDEwLjQ2di05LjkxaDUuNjh2MjUuODJoLTUuNjh2LTExLjE0SDcuMjN2MTEuMTRIMS41NVY4LjZoNS42OFoiIGZpbGw9IiNmNzk3MWQiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik00MS4yNCw4LjZsOS42NiwyNS44MmgtNS45bC0xLjk2LTUuNzVoLTkuNjZsLTIuMDMsNS43NWgtNS43Mmw5Ljc4LTI1LjgyaDUuODNaTTQxLjU3LDI0LjQzbC0zLjI2LTkuNDdoLS4wN2wtMy4zNyw5LjQ3aDYuN1oiIGZpbGw9IiNmNzk3MWQiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik01OC44Myw4LjZ2MjEuMDRoMTIuNnY0Ljc3aC0xOC4yOFY4LjZoNS42OFoiIGZpbGw9IiNmNzk3MWQiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik02OS45OCwxMy4zN3YtNC43N2gyMS4xN3Y0Ljc3aC03Ljc1djIxLjA1aC01LjY4VjEzLjM3aC03Ljc0WiIgZmlsbD0iI2Y3OTcxZCIgc3Ryb2tlLXdpZHRoPSIwIi8+PHBhdGggZD0iTTkzLjg2LDE2LjI0Yy41OC0xLjY1LDEuNDEtMy4wOSwyLjUtNC4zMiwxLjA4LTEuMjMsMi40Mi0yLjE5LDQtMi45LDEuNTgtLjcsMy4zNi0xLjA1LDUuMzQtMS4wNXMzLjc5LjM1LDUuMzUsMS4wNWMxLjU3LjcsMi45LDEuNjcsMy45OCwyLjlzMS45MiwyLjY3LDIuNSw0LjMyLjg3LDMuNDQuODcsNS4zNy0uMjksMy42My0uODcsNS4yNi0xLjQxLDMuMDUtMi41LDQuMjVjLTEuMDgsMS4yMS0yLjQyLDIuMTUtMy45OCwyLjg0LTEuNTcuNjktMy4zNSwxLjAzLTUuMzUsMS4wM3MtMy43Ni0uMzQtNS4zNC0xLjAzYy0xLjU4LS42OS0yLjkxLTEuNjMtNC0yLjg0LTEuMDktMS4yLTEuOTItMi42Mi0yLjUtNC4yNS0uNTgtMS42My0uODctMy4zOC0uODctNS4yNnMuMjktMy43Mi44Ny01LjM3Wk05OS4wNSwyNC43OGMuMjYsMS4wMy42NiwxLjk1LDEuMjEsMi43Ni41Ni44MiwxLjI4LDEuNDgsMi4xNywxLjk3czEuOTguNzQsMy4yNi43NCwyLjM2LS4yNSwzLjI2LS43NGMuODktLjQ5LDEuNjItMS4xNSwyLjE3LTEuOTcuNTUtLjgyLjk2LTEuNzQsMS4yMS0yLjc2LjI1LTEuMDMuMzgtMi4wOC4zOC0zLjE2cy0uMTMtMi4yMy0uMzgtMy4yOS0uNjYtMi4wMS0xLjIxLTIuODRjLS41Ni0uODQtMS4yOC0xLjUtMi4xNy0xLjk5cy0xLjk4LS43NC0zLjI2LS43NC0yLjM3LjI0LTMuMjYuNzRjLS44OS40OS0xLjYxLDEuMTYtMi4xNywxLjk5LS41NS44My0uOTUsMS43OC0xLjIxLDIuODQtLjI1LDEuMDYtLjM4LDIuMTUtLjM4LDMuMjksMCwxLjA4LjEzLDIuMTMuMzgsMy4xNloiIGZpbGw9IiNmNzk3MWQiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik0xMjYuNDcsOC42bDEwLjc4LDE3LjMyaC4wOFY4LjZoNS4zMnYyNS44MmgtNS42OGwtMTAuNzUtMTcuMjhoLS4wN3YxNy4yOGgtNS4zMlY4LjZoNS42NFoiIGZpbGw9IiNmNzk3MWQiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik01LjYxLDcxLjI3Yy42LDAsMS4xNy4xLDEuNjkuMjlzLjk3LjQ4LDEuMzYuODdjLjM4LjM5LjY4Ljg3LjksMS40NS4yMS41OC4zMiwxLjI2LjMyLDIuMDQsMCwuNjgtLjA5LDEuMzEtLjI2LDEuODlzLS40NCwxLjA4LS44LDEuNWMtLjM2LjQyLS44Ljc1LTEuMzMuOTlzLTEuMTYuMzYtMS44Ny4zNkgxLjU1di05LjM5aDQuMDZaTTUuNDYsNzguOTNjLjI5LDAsLjU5LS4wNS44Ny0uMTQuMjgtLjEuNTMtLjI2Ljc1LS40OC4yMi0uMjIuNC0uNTEuNTMtLjg4LjEzLS4zNi4yLS43OS4yLTEuMzEsMC0uNDgtLjA0LS45LS4xNC0xLjI5LS4wOS0uMzgtLjI0LS43MS0uNDUtLjk4LS4yMi0uMjctLjUtLjQ4LS44NC0uNjMtLjM1LS4xNC0uNzgtLjIyLTEuMjktLjIyaC0xLjQ3djUuOTJoMS44NFoiIGZpbGw9IiM4YmM1M2YiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik0xMy4zNyw3MS4yN3Y5LjM5aC0yLjA3di05LjM5aDIuMDdaIiBmaWxsPSIjOGJjNTNmIiBzdHJva2Utd2lkdGg9IjAiLz48cGF0aCBkPSJNMTU5Ljk5LDcxLjI3Yy40MiwwLC44LjA3LDEuMTQuMjEuMzQuMTMuNjMuMzIuODcuNTYuMjQuMjQuNDMuNTEuNTUuODIuMTMuMzEuMTkuNjUuMTksMS4wMSwwLC41NS0uMTEsMS4wMy0uMzUsMS40My0uMjMuNC0uNjEuNzEtMS4xNC45MnYuMDNjLjI1LjA3LjQ2LjE3LjYzLjMyLjE3LjE0LjMuMzIuNDEuNTFzLjE4LjQyLjIzLjY1Yy4wNC4yNC4wOC40OC4xLjcxLDAsLjE1LjAyLjMzLjAyLjUzLDAsLjIuMDMuNDEuMDUuNjJzLjA2LjQxLjExLjZjLjA1LjE5LjEyLjM1LjIyLjQ4aC0yLjA3Yy0uMTEtLjI5LS4xOC0uNjUtLjIxLTEuMDYtLjAyLS40MS0uMDctLjgxLS4xMS0xLjE5LS4wOC0uNDgtLjIzLS44NS0uNDUtMS4wNy0uMjMtLjIzLS42MS0uMzUtMS4xMi0uMzVoLTIuMDd2My42N2gtMi4wN3YtOS4zOWg1LjA3Wk0xNTkuMjUsNzUuNTJjLjQ3LDAsLjgzLS4xLDEuMDctLjMxLjIzLS4yMS4zNS0uNTUuMzUtMS4wMnMtLjEyLS43OS0uMzUtMWMtLjI0LS4yMS0uNi0uMy0xLjA3LS4zaC0yLjI3djIuNjRoMi4yN1oiIGZpbGw9IiM4YmM1M2YiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik0xNjguMjIsNzEuMjdjLjYxLDAsMS4xNy4xLDEuNjkuMjlzLjk3LjQ4LDEuMzUuODcuNjguODcuOSwxLjQ1Yy4yMi41OC4zMiwxLjI2LjMyLDIuMDQsMCwuNjgtLjA4LDEuMzEtLjI2LDEuODktLjE3LjU4LS40NCwxLjA4LS43OSwxLjUtLjM2LjQyLS44Ljc1LTEuMzMuOTlzLTEuMTYuMzYtMS44OC4zNmgtNC4wNnYtOS4zOWg0LjA2Wk0xNjguMDcsNzguOTNjLjMsMCwuNTktLjA1Ljg3LS4xNC4yOC0uMS41My0uMjYuNzYtLjQ4LjIyLS4yMi4zOS0uNTEuNTItLjg4LjEzLS4zNi4yLS43OS4yLTEuMzEsMC0uNDgtLjA1LS45LS4xNC0xLjI5LS4wOS0uMzgtLjI0LS43MS0uNDUtLjk4LS4yMS0uMjctLjQ5LS40OC0uODQtLjYzLS4zNS0uMTQtLjc3LS4yMi0xLjI5LS4yMmgtMS40N3Y1LjkyaDEuODRaIiBmaWxsPSIjOGJjNTNmIiBzdHJva2Utd2lkdGg9IjAiLz48cGF0aCBkPSJNMTYuNzcsNzguMzVjLjExLjIyLjI3LjQuNDUuNTQuMTkuMTMuNDEuMjMuNjcuMy4yNS4wNy41Mi4xLjc5LjEuMTgsMCwuMzgtLjAyLjU5LS4wNC4yMS0uMDMuNDEtLjA5LjU5LS4xOC4xOS0uMDkuMzMtLjIxLjQ2LS4zNi4xMi0uMTYuMTgtLjM1LjE4LS41OCwwLS4yNi0uMDgtLjQ2LS4yNC0uNjJzLS4zNy0uMjktLjY0LS40Yy0uMjYtLjExLS41Ni0uMi0uODktLjI4LS4zNC0uMDgtLjY4LS4xNy0xLjAyLS4yNi0uMzUtLjA5LS43LS4yLTEuMDMtLjMyLS4zMy0uMTMtLjYzLS4yOS0uOS0uNDktLjI2LS4yLS40Ny0uNDUtLjYzLS43NXMtLjI0LS42Ny0uMjQtMS4wOWMwLS40OS4xLS45MS4zMS0xLjI2cy40OC0uNjUuODEtLjg5LjcxLS40MSwxLjEzLS41M2MuNDItLjExLjg0LS4xNywxLjI2LS4xNy40OSwwLC45Ny4wNiwxLjQyLjE3cy44NS4yOSwxLjIxLjUzYy4zNS4yNS42My41Ni44My45NC4yLjM4LjMxLjg0LjMxLDEuMzloLTJjLS4wMi0uMjgtLjA4LS41MS0uMTgtLjctLjEtLjE4LS4yMy0uMzMtLjQtLjQzLS4xNy0uMTEtLjM2LS4xOC0uNTctLjIyLS4yMi0uMDUtLjQ1LS4wNi0uNzEtLjA2LS4xNywwLS4zNC4wMi0uNS4wNS0uMTYuMDMtLjMyLjA5LS40NS4xOS0uMTQuMDktLjI1LjItLjM0LjMzLS4wOS4xMy0uMTMuMy0uMTMuNXMuMDMuMzMuMTEuNDRjLjA3LjExLjIxLjIyLjQxLjMyLjIxLjA5LjQ5LjE5Ljg2LjI5LjM2LjEuODQuMjIsMS40My4zNy4xNy4wMy40Mi4xLjczLjE5LjMxLjA5LjYyLjI0LjkzLjQ0LjMxLjIxLjU3LjQ4LjguODEuMjIuMzQuMzQuNzcuMzQsMS4zLDAsLjQzLS4wOC44My0uMjUsMS4yLS4xNi4zNy0uNDEuNjgtLjc1Ljk1LS4zMi4yNy0uNzMuNDgtMS4yMi42Mi0uNDkuMTUtMS4wNS4yMi0xLjY5LjIyLS41MiwwLTEuMDItLjA2LTEuNTEtLjE5LS40OS0uMTMtLjkyLS4zMy0xLjI5LS42cy0uNjctLjYyLS44OS0xLjA0LS4zMi0uOTItLjMyLTEuNWgyYzAsLjI4LjA2LjU1LjE3Ljc3WiIgZmlsbD0iIzhiYzUzZiIgc3Ryb2tlLXdpZHRoPSIwIi8+PHBhdGggZD0iTTIyLjk5LDczdi0xLjczaDcuN3YxLjczaC0yLjgydjcuNjZoLTIuMDd2LTcuNjZoLTIuODFaIiBmaWxsPSIjOGJjNTNmIiBzdHJva2Utd2lkdGg9IjAiLz48cGF0aCBkPSJNMzYuODUsNzEuMjdjLjQyLDAsLjguMDcsMS4xMy4yMS4zNC4xMy42My4zMi44Ny41Ni4yNC4yNC40My41MS41Ni44MnMuMTkuNjUuMTksMS4wMWMwLC41NS0uMTEsMS4wMy0uMzUsMS40My0uMjMuNC0uNjEuNzEtMS4xNC45MnYuMDNjLjI2LjA3LjQ2LjE3LjYzLjMyLjE3LjE0LjMxLjMyLjQxLjUxLjExLjE5LjE4LjQyLjIzLjY1LjA1LjI0LjA4LjQ4LjEuNzEsMCwuMTUuMDIuMzMuMDMuNTNzLjAyLjQxLjA1LjYyYy4wMi4yMS4wNi40MS4xLjYuMDUuMTkuMTMuMzUuMjIuNDhoLTIuMDdjLS4xMi0uMjktLjE4LS42NS0uMjEtMS4wNi0uMDMtLjQxLS4wNy0uODEtLjEyLTEuMTktLjA3LS40OC0uMjItLjg1LS40NS0xLjA3LS4yMy0uMjMtLjYtLjM1LTEuMTItLjM1aC0yLjA3djMuNjdoLTIuMDd2LTkuMzloNS4wOFpNMzYuMTEsNzUuNTJjLjQ3LDAsLjgzLS4xLDEuMDYtLjMxLjI0LS4yMS4zNi0uNTUuMzYtMS4wMnMtLjEyLS43OS0uMzYtMS0uNi0uMy0xLjA2LS4zaC0yLjI3djIuNjRoMi4yN1oiIGZpbGw9IiM4YmM1M2YiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik00My4zNSw3MS4yN3Y5LjM5aC0yLjA2di05LjM5aDIuMDZaIiBmaWxsPSIjOGJjNTNmIiBzdHJva2Utd2lkdGg9IjAiLz48cGF0aCBkPSJNNTEuMiw3My43OGMtLjEyLS4yLS4yOC0uMzctLjQ2LS41Mi0uMTgtLjE1LS4zOS0uMjYtLjYyLS4zNS0uMjMtLjA4LS40OC0uMTMtLjczLS4xMy0uNDcsMC0uODYuMDktMS4xOS4yNy0uMzIuMTgtLjU4LjQyLS43OC43Mi0uMjEuMy0uMzUuNjQtLjQ0LDEuMDMtLjA5LjM4LS4xNC43OC0uMTQsMS4yLDAsLjM5LjA1Ljc4LjE0LDEuMTUuMDkuMzguMjQuNzEuNDQsMS4wMS4yLjMuNDYuNTMuNzguNzIuMzMuMTguNzIuMjcsMS4xOS4yNy42MywwLDEuMTItLjE5LDEuNDgtLjU4cy41Ny0uODkuNjUtMS41M2gyYy0uMDUuNTktLjE5LDEuMTItLjQxLDEuNi0uMjIuNDctLjUxLjg3LS44NywxLjItLjM2LjM0LS43OC41OS0xLjI2Ljc2LS40OC4xOC0xLjAxLjI2LTEuNTkuMjYtLjczLDAtMS4zNy0uMTItMS45NS0uMzdzLTEuMDYtLjU5LTEuNDYtMS4wM2MtLjQtLjQzLS43LS45NS0uOTEtMS41NS0uMjEtLjU5LS4zMi0xLjIzLS4zMi0xLjkxcy4xMS0xLjM1LjMyLTEuOTUuNTItMS4xMy45MS0xLjU4Yy40LS40NS44OC0uOCwxLjQ2LTEuMDUuNTctLjI1LDEuMjItLjM5LDEuOTUtLjM5LjUxLDAsMSwuMDgsMS40Ni4yM3MuODcuMzYsMS4yNC42NWMuMzYuMjguNjcuNjQuOSwxLjA2LjI0LjQyLjM5LjkuNDUsMS40NWgtMmMtLjA0LS4yMy0uMTItLjQ0LS4yNC0uNjRaIiBmaWxsPSIjOGJjNTNmIiBzdHJva2Utd2lkdGg9IjAiLz48cGF0aCBkPSJNNTQuMTksNzN2LTEuNzNoNy43djEuNzNoLTIuODJ2Ny42NmgtMi4wN3YtNy42NmgtMi44MVoiIGZpbGw9IiM4YmM1M2YiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik02OC4yMSw3OC4zNWMuMTIuMjIuMjcuNC40NS41NC4xOS4xMy40MS4yMy42Ny4zLjI1LjA3LjUxLjEuNzkuMS4xOSwwLC4zOC0uMDIuNTktLjA0LjIxLS4wMy40MS0uMDkuNi0uMTguMTgtLjA5LjM0LS4yMS40Ni0uMzYuMTItLjE2LjE5LS4zNS4xOS0uNTgsMC0uMjYtLjA5LS40Ni0uMjUtLjYycy0uMzctLjI5LS42NC0uNGMtLjI2LS4xMS0uNTctLjItLjktLjI4cy0uNjctLjE3LTEuMDItLjI2Yy0uMzUtLjA5LS42OS0uMi0xLjAyLS4zMi0uMzQtLjEzLS42NC0uMjktLjktLjQ5cy0uNDgtLjQ1LS42NC0uNzVjLS4xNi0uMy0uMjQtLjY3LS4yNC0xLjA5LDAtLjQ5LjExLS45MS4zMS0xLjI2LjIxLS4zNS40OC0uNjUuODEtLjg5LjMzLS4yNC43MS0uNDEsMS4xMy0uNTMuNDItLjExLjg0LS4xNywxLjI2LS4xNy40OSwwLC45Ni4wNiwxLjQyLjE3LjQ1LjExLjg1LjI5LDEuMi41My4zNi4yNS42My41Ni44NC45NC4yLjM4LjMxLjg0LjMxLDEuMzloLTJjLS4wMS0uMjgtLjA4LS41MS0uMTctLjctLjEtLjE4LS4yNC0uMzMtLjQtLjQzLS4xNy0uMTEtLjM2LS4xOC0uNTctLjIyLS4yMS0uMDUtLjQ1LS4wNi0uNy0uMDYtLjE3LDAtLjMzLjAyLS41LjA1LS4xNi4wMy0uMzIuMDktLjQ2LjE5LS4xMy4wOS0uMjQuMi0uMzMuMzMtLjA5LjEzLS4xMy4zLS4xMy41cy4wMy4zMy4xLjQ0LjIxLjIyLjQxLjMyYy4yMS4wOS41LjE5Ljg2LjI5cy44NC4yMiwxLjQzLjM3Yy4xNy4wMy40Mi4xLjczLjE5LjMxLjA5LjYyLjI0LjkzLjQ0LjMxLjIxLjU3LjQ4Ljc5LjgxLjIzLjM0LjM0Ljc3LjM0LDEuMywwLC40My0uMDguODMtLjI1LDEuMi0uMTYuMzctLjQxLjY4LS43NC45NS0uMzMuMjctLjc0LjQ4LTEuMjIuNjItLjQ5LjE1LTEuMDUuMjItMS43LjIyLS41MSwwLTEuMDItLjA2LTEuNS0uMTktLjQ5LS4xMy0uOTItLjMzLTEuMjktLjZzLS42Ny0uNjItLjg5LTEuMDQtLjMzLS45Mi0uMzEtMS41aDJjLS4wMi4yOC4wNC41NS4xNS43N1oiIGZpbGw9IiM4YmM1M2YiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik04MS4yMSw3My43OGMtLjEyLS4yLS4yOC0uMzctLjQ2LS41Mi0uMTgtLjE1LS4zOS0uMjYtLjYyLS4zNS0uMjMtLjA4LS40OC0uMTMtLjczLS4xMy0uNDcsMC0uODYuMDktMS4xOC4yNy0uMzMuMTgtLjU5LjQyLS43OS43Mi0uMi4zLS4zNS42NC0uNDQsMS4wMy0uMDkuMzgtLjE0Ljc4LS4xNCwxLjIsMCwuMzkuMDUuNzguMTQsMS4xNS4wOS4zOC4yNC43MS40NCwxLjAxLjIuMy40Ni41My43OS43Mi4zMi4xOC43Mi4yNywxLjE4LjI3LjYzLDAsMS4xMy0uMTksMS40OC0uNTguMzUtLjM5LjU3LS44OS42NS0xLjUzaDJjLS4wNS41OS0uMTksMS4xMi0uNDEsMS42LS4yMi40Ny0uNTEuODctLjg3LDEuMi0uMzYuMzQtLjc4LjU5LTEuMjcuNzYtLjQ4LjE4LTEuMDEuMjYtMS41OS4yNi0uNzIsMC0xLjM3LS4xMi0xLjk0LS4zN3MtMS4wNi0uNTktMS40NS0xLjAzYy0uNC0uNDMtLjctLjk1LS45MS0xLjU1LS4yMS0uNTktLjMyLTEuMjMtLjMyLTEuOTFzLjExLTEuMzUuMzItMS45NS41MS0xLjEzLjkxLTEuNThjLjQtLjQ1Ljg4LS44LDEuNDUtMS4wNXMxLjIzLS4zOSwxLjk0LS4zOWMuNTIsMCwxLjAxLjA4LDEuNDcuMjMuNDcuMTUuODguMzYsMS4yNC42NS4zNy4yOC42Ny42NC45LDEuMDYuMjQuNDIuMzkuOS40NSwxLjQ1aC0yYy0uMDQtLjIzLS4xMi0uNDQtLjI0LS42NFoiIGZpbGw9IiM4YmM1M2YiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik04Nyw3MS4yN3YzLjZoMy44MXYtMy42aDIuMDd2OS4zOWgtMi4wN3YtNC4wNWgtMy44MXY0LjA1aC0yLjA2di05LjM5aDIuMDZaIiBmaWxsPSIjOGJjNTNmIiBzdHJva2Utd2lkdGg9IjAiLz48cGF0aCBkPSJNOTQuMzMsNzQuMDVjLjIxLS42LjUxLTEuMTMuOTEtMS41OC40LS40NS44OC0uOCwxLjQ2LTEuMDUuNTctLjI1LDEuMjItLjM5LDEuOTQtLjM5czEuMzguMTMsMS45NS4zOWMuNTcuMjUsMS4wNS42LDEuNDQsMS4wNS40LjQ1LjcuOTcuOTEsMS41OC4yMS42LjMxLDEuMjUuMzEsMS45NXMtLjEsMS4zMi0uMzEsMS45MWMtLjIxLjU5LS41MiwxLjExLS45MSwxLjU1LS4zOS40NC0uODcuNzgtMS40NCwxLjAzcy0xLjIyLjM3LTEuOTUuMzctMS4zNy0uMTItMS45NC0uMzctMS4wNi0uNTktMS40Ni0xLjAzYy0uNC0uNDMtLjctLjk1LS45MS0xLjU1LS4yMS0uNTktLjMxLTEuMjMtLjMxLTEuOTEsMC0uNjkuMS0xLjM1LjMxLTEuOTVaTTk2LjIyLDc3LjE1Yy4wOS4zOC4yNC43MS40NCwxLjAxLjIuMy40Ny41My43OS43Mi4zMy4xOC43Mi4yNywxLjE4LjI3cy44Ni0uMDksMS4xOS0uMjdjLjMyLS4xOC41OS0uNDIuNzktLjcyLjItLjMuMzUtLjYzLjQ0LTEuMDEuMDktLjM3LjE0LS43Ni4xNC0xLjE1LDAtLjQyLS4wNS0uODEtLjE0LTEuMnMtLjI0LS43My0uNDQtMS4wM2MtLjItLjMtLjQ2LS41NS0uNzktLjcyLS4zMi0uMTgtLjcyLS4yNy0xLjE5LS4yN3MtLjg2LjA5LTEuMTguMjctLjU5LjQyLS43OS43MmMtLjIuMy0uMzUuNjQtLjQ0LDEuMDMtLjA5LjM4LS4xNC43OC0uMTQsMS4ycy4wNS43OS4xNCwxLjE1WiIgZmlsbD0iIzhiYzUzZiIgc3Ryb2tlLXdpZHRoPSIwIi8+PHBhdGggZD0iTTEwNC41OCw3NC4wNWMuMjEtLjYuNTItMS4xMy45MS0xLjU4LjM5LS40NS44OC0uOCwxLjQ1LTEuMDUuNTgtLjI1LDEuMjMtLjM5LDEuOTQtLjM5czEuMzguMTMsMS45NS4zOWMuNTcuMjUsMS4wNS42LDEuNDUsMS4wNS40LjQ1LjcuOTcuOTEsMS41OC4yMS42LjMxLDEuMjUuMzEsMS45NXMtLjEsMS4zMi0uMzEsMS45MWMtLjIxLjU5LS41MSwxLjExLS45MSwxLjU1cy0uODguNzgtMS40NSwxLjAzLTEuMjIuMzctMS45NS4zNy0xLjM2LS4xMi0xLjk0LS4zNy0xLjA2LS41OS0xLjQ1LTEuMDNjLS4zOS0uNDMtLjctLjk1LS45MS0xLjU1LS4yMS0uNTktLjMxLTEuMjMtLjMxLTEuOTEtLjAxLS42OS4xLTEuMzUuMzEtMS45NVpNMTA2LjQ3LDc3LjE1Yy4wOS4zOC4yNC43MS40NCwxLjAxLjIuMy40Ni41My43OS43Mi4zMi4xOC43Mi4yNywxLjE4LjI3cy44Ni0uMDksMS4xOS0uMjcuNTktLjQyLjc5LS43MmMuMi0uMy4zNS0uNjMuNDQtMS4wMS4wOS0uMzcuMTQtLjc2LjE0LTEuMTUsMC0uNDItLjA1LS44MS0uMTQtMS4ycy0uMjQtLjczLS40NC0xLjAzYy0uMi0uMy0uNDYtLjU1LS43OS0uNzItLjMzLS4xOC0uNzItLjI3LTEuMTktLjI3cy0uODYuMDktMS4xOC4yN2MtLjMzLjE4LS41OS40Mi0uNzkuNzItLjIxLjMtLjM1LjY0LS40NCwxLjAzLS4xLjM4LS4xNC43OC0uMTQsMS4ycy4wNC43OS4xNCwxLjE1WiIgZmlsbD0iIzhiYzUzZiIgc3Ryb2tlLXdpZHRoPSIwIi8+PHBhdGggZD0iTTExNi45OCw3MS4yN3Y3LjY2aDQuNTh2MS43M2gtNi42NXYtOS4zOWgyLjA3WiIgZmlsbD0iIzhiYzUzZiIgc3Ryb2tlLXdpZHRoPSIwIi8+PHBhdGggZD0iTTEzMC44MSw3MS4yN2MuNDQsMCwuODUuMDQsMS4yMi4xMnMuNjkuMjEuOTUuMzkuNDcuNDIuNjEuNzJjLjE0LjI5LjIyLjY2LjIyLDEuMSwwLC40OC0uMTEuODctLjMyLDEuMTktLjIyLjMyLS41My41OC0uOTUuNzcuNTguMTcsMS4wMS40NiwxLjI5Ljg4cy40My45Mi40MywxLjUxYzAsLjQ3LS4wOS44OC0uMjgsMS4yMy0uMTguMzQtLjQzLjYzLS43NC44NS0uMzEuMjItLjY3LjM4LTEuMDcuNDktLjQuMS0uODEuMTUtMS4yMy4xNWgtNC41NnYtOS4zOWg0LjQzWk0xMzAuNTQsNzUuMDdjLjM3LDAsLjY3LS4wOS45MS0uMjdzLjM1LS40Ni4zNS0uODZjMC0uMjItLjA0LS40LS4xMi0uNTQtLjA3LS4xNC0uMTgtLjI1LS4zMS0uMzNzLS4yOC0uMTQtLjQ1LS4xNy0uMzUtLjA0LS41NC0uMDRoLTEuOTR2Mi4yaDIuMVpNMTMwLjY3LDc5LjA1Yy4yLDAsLjM5LS4wMi41OC0uMDZzLjM1LS4xMS40OS0uMi4yNS0uMjEuMzQtLjM3Yy4wOC0uMTYuMTItLjM2LjEyLS42MSwwLS40OC0uMTQtLjgyLS40MS0xLjAzcy0uNjMtLjMxLTEuMDgtLjMxaC0yLjI1djIuNThzMi4yMSwwLDIuMjEsMFoiIGZpbGw9IiM4YmM1M2YiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik0xMzUuNTYsNzQuMDVjLjIxLS42LjUxLTEuMTMuOTEtMS41OC4zOS0uNDUuODgtLjgsMS40NS0xLjA1LjU3LS4yNSwxLjIyLS4zOSwxLjk0LS4zOXMxLjM4LjEzLDEuOTUuMzljLjU3LjI1LDEuMDUuNiwxLjQ1LDEuMDUuMzkuNDUuNy45Ny45MSwxLjU4LjIxLjYuMzIsMS4yNS4zMiwxLjk1cy0uMTEsMS4zMi0uMzIsMS45MWMtLjIxLjU5LS41MSwxLjExLS45MSwxLjU1LS40LjQ0LS44OC43OC0xLjQ1LDEuMDMtLjU3LjI1LTEuMjIuMzctMS45NS4zN3MtMS4zNy0uMTItMS45NC0uMzctMS4wNi0uNTktMS40NS0xLjAzYy0uMzktLjQzLS43LS45NS0uOTEtMS41NS0uMjEtLjU5LS4zMi0xLjIzLS4zMi0xLjkxLjAxLS42OS4xMS0xLjM1LjMyLTEuOTVaTTEzNy40NSw3Ny4xNWMuMDkuMzguMjQuNzEuNDQsMS4wMXMuNDcuNTMuNzkuNzJjLjMzLjE4LjcyLjI3LDEuMTguMjdzLjg2LS4wOSwxLjE5LS4yNy41OS0uNDIuNzktLjcyLjM0LS42My40NC0xLjAxYy4wOS0uMzcuMTQtLjc2LjE0LTEuMTUsMC0uNDItLjA1LS44MS0uMTQtMS4ycy0uMjQtLjczLS40NC0xLjAzYy0uMjEtLjMtLjQ3LS41NS0uNzktLjcyLS4zMy0uMTgtLjcyLS4yNy0xLjE5LS4yN3MtLjg2LjA5LTEuMTguMjdjLS4zMi4xOC0uNTkuNDItLjc5Ljcycy0uMzUuNjQtLjQ0LDEuMDNjLS4wOS4zOC0uMTQuNzgtLjE0LDEuMnMuMDUuNzkuMTQsMS4xNVoiIGZpbGw9IiM4YmM1M2YiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik0xNTAuMzIsNzEuMjdsMy41Miw5LjM5aC0yLjE1bC0uNzEtMi4wOWgtMy41MWwtLjc0LDIuMDloLTIuMDhsMy41Ni05LjM5aDIuMTFaTTE1MC40NCw3Ny4wM2wtMS4xOC0zLjQ1aC0uMDNsLTEuMjMsMy40NWgyLjQ0WiIgZmlsbD0iIzhiYzUzZiIgc3Ryb2tlLXdpZHRoPSIwIi8+PHBhdGggZD0iTTE2LjY5LDQ2LjJjLS4zMi0uNTEtLjcxLS45Ni0xLjItMS4zNC0uNDgtLjM5LTEuMDItLjY5LTEuNjItLjktLjYtLjIyLTEuMjMtLjMyLTEuODktLjMyLTEuMiwwLTIuMjMuMjMtMy4wNy43LS44NC40Ny0xLjUzLDEuMDktMi4wNSwxLjg3LS41Mi43OS0uOSwxLjY4LTEuMTUsMi42OC0uMjQsMS0uMzYsMi4wMy0uMzYsMy4xcy4xMiwyLjAyLjM2LDIuOTljLjI0Ljk2LjYyLDEuODMsMS4xNSwyLjYxLjUyLjc3LDEuMjEsMS4zOSwyLjA1LDEuODZzMS44Ny43LDMuMDcuN2MxLjY0LDAsMi45Mi0uNSwzLjg0LTEuNS45Mi0xLDEuNDgtMi4zMSwxLjY5LTMuOTVoNS4xOWMtLjE0LDEuNTItLjQ5LDIuOS0xLjA1LDQuMTItLjU3LDEuMjMtMS4zMiwyLjI4LTIuMjYsMy4xNC0uOTMuODctMi4wMiwxLjUzLTMuMjgsMS45OHMtMi42My42OC00LjEzLjY4Yy0xLjg3LDAtMy41NC0uMzItNS4wMy0uOTctMS41LS42NS0yLjc1LTEuNTQtMy43Ny0yLjY4cy0xLjgxLTIuNDctMi4zNi00LjAxYy0uNTUtMS41NS0uODItMy4yLS44Mi00Ljk4cy4yNy0zLjUuODItNS4wN2MuNTUtMS41NiwxLjMzLTIuOTIsMi4zNi00LjA3LDEuMDItMS4xNiwyLjI4LTIuMDcsMy43Ny0yLjczczMuMTctLjk5LDUuMDMtLjk5YzEuMzQsMCwyLjYxLjE5LDMuODEuNTgsMS4xOS4zOSwyLjI2Ljk1LDMuMjEsMS42OS45NS43NCwxLjcyLDEuNjUsMi4zNCwyLjc0LjYyLDEuMSwxLDIuMzUsMS4xNiwzLjc1aC01LjE5Yy0uMS0uNi0uMy0xLjE2LS42Mi0xLjY4WiIgZmlsbD0iIzAwN2RjMiIgc3Ryb2tlLXdpZHRoPSIwIi8+PHBhdGggZD0iTTM4LjUsMzkuNzFsOS4xMiwyNC4zNWgtNS41NmwtMS44NC01LjQyaC05LjEybC0xLjkxLDUuNDJoLTUuMzlsOS4yMi0yNC4zNWg1LjQ4Wk0zOC44MSw1NC42NWwtMy4wNy04Ljk0aC0uMDdsLTMuMTgsOC45NGg2LjMyWiIgZmlsbD0iIzAwN2RjMiIgc3Ryb2tlLXdpZHRoPSIwIi8+PHBhdGggZD0iTTQ2LjA0LDQ0LjIxdi00LjVoMTkuOTd2NC41aC03LjN2MTkuODVoLTUuMzZ2LTE5Ljg1aC03LjMxWiIgZmlsbD0iIzAwN2RjMiIgc3Ryb2tlLXdpZHRoPSIwIi8+PHBhdGggZD0iTTc0Ljg2LDM5LjcxdjkuMzRoOS44NnYtOS4zNGg1LjM2djI0LjM1aC01LjM2di0xMC41aC05Ljg2djEwLjVoLTUuMzZ2LTI0LjM1aDUuMzZaIiBmaWxsPSIjMDA3ZGMyIiBzdHJva2Utd2lkdGg9IjAiLz48cGF0aCBkPSJNOTMuODcsNDYuOTJjLjU1LTEuNTYsMS4zMy0yLjkyLDIuMzYtNC4wNywxLjAyLTEuMTYsMi4yOC0yLjA3LDMuNzctMi43M3MzLjE3LS45OSw1LjAzLS45OSwzLjU3LjMzLDUuMDUuOTksMi43MywxLjU3LDMuNzUsMi43MywxLjgxLDIuNTIsMi4zNSw0LjA3Yy41NSwxLjU2LjgyLDMuMjUuODIsNS4wN3MtLjI3LDMuNDMtLjgyLDQuOTZjLS41NCwxLjU0LTEuMzMsMi44Ny0yLjM1LDQuMDEtMS4wMywxLjE0LTIuMjgsMi4wMy0zLjc1LDIuNjgtMS40OC42NS0zLjE3Ljk3LTUuMDUuOTdzLTMuNTUtLjMyLTUuMDMtLjk3Yy0xLjUtLjY1LTIuNzUtMS41NC0zLjc3LTIuNjgtMS4wMy0xLjE0LTEuODEtMi40Ny0yLjM2LTQuMDEtLjU0LTEuNTMtLjgyLTMuMTktLjgyLTQuOTZzLjI3LTMuNTEuODItNS4wN1pNOTguNzYsNTQuOTdjLjI0Ljk2LjYyLDEuODMsMS4xNSwyLjYxLjUyLjc3LDEuMiwxLjM5LDIuMDUsMS44Ni44NC40NywxLjg3LjcsMy4wNy43czIuMjMtLjIzLDMuMDctLjcsMS41My0xLjA5LDIuMDUtMS44NmMuNTItLjc4LjkxLTEuNjUsMS4xNS0yLjYxcy4zNi0xLjk2LjM2LTIuOTktLjEyLTIuMS0uMzYtMy4xYy0uMjQtMS4wMS0uNjItMS45LTEuMTUtMi42OC0uNTItLjc4LTEuMjEtMS40MS0yLjA1LTEuODctLjg0LS40Ni0xLjg2LS43LTMuMDctLjdzLTIuMjMuMjMtMy4wNy43LTEuNTIsMS4wOS0yLjA1LDEuODdjLS41Mi43OS0uOTEsMS42OC0xLjE1LDIuNjhzLS4zNiwyLjAzLS4zNiwzLjFjLjAxLDEuMDMuMTMsMi4wMi4zNiwyLjk5WiIgZmlsbD0iIzAwN2RjMiIgc3Ryb2tlLXdpZHRoPSIwIi8+PHBhdGggZD0iTTEyNi4wMiwzOS43MXYxOS44NGgxMS44N3Y0LjUxaC0xNy4yM3YtMjQuMzVoNS4zNloiIGZpbGw9IiMwMDdkYzIiIHN0cm9rZS13aWR0aD0iMCIvPjxwYXRoIGQ9Ik0xNDYuMjcsMzkuNzF2MjQuMzVoLTUuMzZ2LTI0LjM1aDUuMzZaIiBmaWxsPSIjMDA3ZGMyIiBzdHJva2Utd2lkdGg9IjAiLz48cGF0aCBkPSJNMTY2LjYxLDQ2LjJjLS4zMi0uNTEtLjcyLS45Ni0xLjItMS4zNC0uNDctLjM5LTEuMDItLjY5LTEuNjItLjktLjYtLjIyLTEuMjMtLjMyLTEuODktLjMyLTEuMiwwLTIuMjMuMjMtMy4wNy43LS44NC40Ny0xLjUyLDEuMDktMi4wNSwxLjg3LS41Mi43OS0uOTEsMS42OC0xLjE1LDIuNjgtLjIzLDEtLjM1LDIuMDMtLjM1LDMuMXMuMTIsMi4wMi4zNSwyLjk5Yy4yNC45Ni42MiwxLjgzLDEuMTUsMi42MS41Mi43NywxLjIsMS4zOSwyLjA1LDEuODZzMS44Ny43LDMuMDcuN2MxLjY0LDAsMi45Mi0uNSwzLjg0LTEuNXMxLjQ4LTIuMzEsMS42OS0zLjk1aDUuMTljLS4xMywxLjUyLS40OSwyLjktMS4wNiw0LjEyLS41NywxLjIzLTEuMzIsMi4yOC0yLjI1LDMuMTQtLjk0Ljg3LTIuMDMsMS41My0zLjI4LDEuOTgtMS4yNi40NS0yLjYzLjY4LTQuMTMuNjgtMS44NywwLTMuNTUtLjMyLTUuMDQtLjk3LTEuNDktLjY1LTIuNzUtMS41NC0zLjc3LTIuNjgtMS4wMy0xLjE0LTEuODEtMi40Ny0yLjM2LTQuMDEtLjU1LTEuNTMtLjgyLTMuMTktLjgyLTQuOTZzLjI3LTMuNS44Mi01LjA3Yy41NS0xLjU2LDEuMzMtMi45MiwyLjM2LTQuMDcsMS4wMi0xLjE2LDIuMjgtMi4wNywzLjc3LTIuNzNzMy4xNy0uOTksNS4wNC0uOTljMS4zNCwwLDIuNjIuMTksMy44LjU4LDEuMi4zOSwyLjI3Ljk1LDMuMjEsMS42OS45NC43NCwxLjczLDEuNjUsMi4zNCwyLjc0LjYxLDEuMSwxLDIuMzUsMS4xNiwzLjc1aC01LjE5Yy0uMDktLjYyLS4zLTEuMTgtLjYxLTEuN1oiIGZpbGw9IiMwMDdkYzIiIHN0cm9rZS13aWR0aD0iMCIvPjwvc3ZnPg=="></a>
       <div class="titles">
         <div class="dept">Facilities Services</div>
         <h1 id="pageTitle">Project Budget Estimator</h1>
         <p id="pageSub">Estimate the pre-tax cost of a facilities project, based on what similar jobs have cost in past invoices.</p>
       </div>
     </div>
+    <nav class="home-nav" id="homeNav" aria-label="Main">
+      <button type="button" class="hn-link" data-view="profiles">Profiles</button>
+      <button type="button" class="hn-link" data-view="edit">Edit data</button>
+      <button type="button" class="pill dark" data-view="profiles">Get started <span class="pill-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></span></button>
+    </nav>
     <div class="mast-right">
       <button type="button" class="sign-plate" id="plate" title="Where the invoice data comes from">—</button>
-      <button type="button" class="btn" id="editBtn">Edit data</button>
-      <button type="button" class="btn" id="backBtn" hidden>← Back to estimates</button>
+      <nav class="seg topnav" id="topnav" aria-label="Sections">
+        <button type="button" data-view="estimate">Make an estimate</button>
+        <button type="button" data-view="profiles">Profiles</button>
+        <button type="button" data-view="edit">Edit data</button>
+      </nav>
       <button type="button" class="pdf-btn" id="pdfBtn">Download PDF</button>
     </div>
   </div>
 </header>
 
+<!-- ================= HOME ================= -->
+<main id="viewHome">
+  <section class="wrap hero">
+    <div class="hero-copy reveal">
+      <span class="eyebrow">Facilities Services · Project Budget Estimator</span>
+      <h2 class="display">Know the cost<br><span class="tone">before you start.</span></h2>
+      <p class="lede">Budget your next facilities project in under a minute. Estimates come straight from what similar jobs have cost in the board's own past invoices.</p>
+      <div class="hero-ctas">
+        <button type="button" class="pill dark big" data-view="profiles">Get started <span class="pill-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></span></button>
+        <button type="button" class="pill soft big" data-home-how>How it works <span class="pill-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></span></button>
+      </div>
+    </div>
+    <div class="hero-visual reveal" aria-label="Example estimate">
+      <div class="ex-card" id="exCard"></div>
+    </div>
+  </section>
+
+  <section class="wrap stats-strip reveal" aria-label="What the estimates are built on">
+    <span class="strip-label">Built on real invoices</span>
+    <div class="stats" id="homeStats"></div>
+  </section>
+
+  <section class="wrap statement reveal">
+    <p>No more guessing from old spreadsheets. Each estimate uses <b>the middle of what similar jobs really cost</b>, adjusted to today's dollars, with a likely range so you know how much room to leave.</p>
+  </section>
+
+  <section class="wrap home-sec" aria-labelledby="cats-h">
+    <div class="sec-head reveal">
+      <h2 id="cats-h" class="two-tone">Pick a category. <span>We'll do the math.</span></h2>
+      <p class="note">Hover over a row, then click to start an estimate for that kind of work.</p>
+    </div>
+    <div class="rows" id="homeCats"></div>
+  </section>
+
+  <section class="wrap home-sec" id="howSec" aria-labelledby="how-h">
+    <div class="sec-head reveal"><h2 id="how-h" class="two-tone">How it works. <span>Three steps.</span></h2></div>
+    <div class="how">
+      <div class="how-step reveal"><span class="how-n">01</span><h3>Choose your profile</h3><p>Pick your name, or create a profile in seconds. Your schools and past estimates are kept together.</p></div>
+      <div class="how-step reveal"><span class="how-n">02</span><h3>Describe the project</h3><p>Choose the school, the kind of work, the project type, how many units and whether asbestos is present.</p></div>
+      <div class="how-step reveal"><span class="how-n">03</span><h3>Get your estimate</h3><p>See the typical cost, a likely range and the past invoices behind it. Download a PDF to share.</p></div>
+    </div>
+  </section>
+
+  <section class="cta-band reveal">
+    <div class="wrap cta-inner">
+      <h2 class="two-tone on-dark">Ready to budget your next project? <span>It takes under a minute.</span></h2>
+      <div class="hero-ctas">
+        <button type="button" class="pill white big" data-view="profiles">Get started <span class="pill-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></span></button>
+        <button type="button" class="pill ghostw big" data-view="edit">Edit data <span class="pill-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg></span></button>
+      </div>
+    </div>
+  </section>
+</main>
+
 <!-- ================= ESTIMATES (managers) ================= -->
-<main class="wrap" id="viewEstimate">
+<main class="wrap" id="viewEstimate" hidden>
   <div class="layout">
 
     <div class="quiet-note" id="dataNote" hidden>
@@ -339,14 +529,29 @@ details.fold > summary h2 { font-weight: 600; }
     <div class="deck" id="deck"><div class="wizard" id="wizard">
 
       <section class="step" tabindex="-1" data-step="0" aria-labelledby="q0">
-        <div class="q"><span class="q-num">Step 1 of 6</span><h2 id="q0">Who is the project manager?</h2><p>This narrows the school list on the next card. Optional, so you can press Next to skip.</p></div>
+        <div class="q"><span class="q-num">Step 1 of 6</span><h2 id="q0">Create My Profile</h2><p id="q0sub">Pick your profile so your schools come up next and your estimates are saved to your history. New here? Create a profile with your name.</p></div>
         <div class="tiles" id="tilesManager"></div>
+        <form class="inline-add" id="newProfileForm" hidden autocomplete="off">
+          <label class="field">Your name<input id="newProfileName" maxlength="80" placeholder="e.g. Jane Smith"></label>
+          <button type="submit" class="btn solid big">Create profile</button>
+          <button type="button" class="btn ghost" id="newProfileCancel">Cancel</button>
+          <span class="msg err" id="newProfileMsg" role="status"></span>
+        </form>
         <div class="step-foot"><span></span><div class="next-wrap"><span class="kbd-hint">Press <kbd>Space</kbd> for next</span><button type="button" class="btn solid big" data-next>Next →</button></div></div>
       </section>
 
       <section class="step" tabindex="-1" data-step="1" aria-labelledby="q1" hidden>
-        <div class="q"><span class="q-num">Step 2 of 6</span><h2 id="q1">Which school is it for?</h2><p id="q1sub"></p></div>
+        <div class="q"><span class="q-num">Step 2 of 6</span><h2 id="q1">School</h2><p id="q1sub"></p></div>
         <div class="tiles small" id="tilesSchool"></div>
+        <div class="school-edit" id="schoolEdit" hidden></div>
+        <div class="tile-tools" id="schoolTools" hidden><button type="button" class="btn ghost" id="editSchoolsBtn">✎ Edit my schools</button></div>
+        <form class="inline-add" id="addSchoolForm" hidden autocomplete="off">
+          <label class="field">School name<input id="addSchoolName" maxlength="120" list="schoolList" placeholder="Start typing a school"></label>
+          <button type="submit" class="btn solid big">Add school</button>
+          <button type="button" class="btn ghost" id="addSchoolCancel">Cancel</button>
+          <span class="msg err" id="addSchoolMsg" role="status"></span>
+        </form>
+        <datalist id="schoolList"></datalist>
         <div class="step-foot"><button type="button" class="btn ghost" data-back>← Back</button><div class="next-wrap"><span class="kbd-hint">Press <kbd>Space</kbd> for next</span><button type="button" class="btn solid big" data-next>Next →</button></div></div>
       </section>
 
@@ -418,10 +623,70 @@ details.fold > summary h2 { font-weight: 600; }
           <p><b>Old spreadsheet method</b>, shown for comparison: average each year's per-unit costs, average those yearly figures, then add 4% (5% for Doors).</p>
         </div>
 
-        <div class="step-foot"><button type="button" class="btn ghost" data-back>← Change details</button><button type="button" class="btn" id="newEstimate">Start a new estimate</button></div>
+        <div class="step-foot"><button type="button" class="btn ghost" data-back>← Change details</button><span class="saved-note" id="savedNote" role="status"></span><button type="button" class="btn" id="newEstimate">Start a new estimate</button></div>
       </section>
 
     </div></div>
+  </div>
+</main>
+
+<!-- ================= MY PROFILE (#profile) ================= -->
+<main class="wrap" id="viewProfile" hidden>
+  <div class="layout">
+    <div id="pfChooser" class="layout" style="padding:0">
+    <div class="quiet-note" id="storeNote"></div>
+    <section class="panel" aria-labelledby="pl-h">
+      <div class="panel-head"><h2 id="pl-h">Choose your profile</h2><span class="hint" id="plCount"></span></div>
+      <div class="panel-body">
+        <div class="tiles" id="pfTiles"></div>
+        <form class="inline-add" id="pfCreateForm" hidden autocomplete="off" style="margin-top:12px">
+          <label class="field">Your name<input id="pfCreateName" maxlength="80" placeholder="e.g. Jane Smith"></label>
+          <button type="submit" class="btn solid big">Create profile</button>
+          <button type="button" class="btn ghost" id="pfCreateCancel">Cancel</button>
+          <span class="msg err" id="pfCreateMsg" role="status"></span>
+        </form>
+      </div>
+    </section>
+    </div>
+    <div id="profileBody">
+      <div><button type="button" class="btn ghost" data-view="profiles">← Switch profile</button></div>
+      <section class="panel" aria-labelledby="pf-h">
+        <div class="panel-head"><h2 id="pf-h">Profile</h2><span class="hint" id="pfSince"></span></div>
+        <div class="panel-body">
+          <form class="inline-add" id="renameForm" autocomplete="off">
+            <label class="field">Name<input id="pfName" maxlength="80"></label>
+            <button type="submit" class="btn">Save name</button>
+            <button type="button" class="btn danger" id="deleteProfile">Delete profile</button>
+            <span class="msg" id="renameMsg" role="status"></span>
+          </form>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="ps-h">
+        <div class="panel-head"><h2 id="ps-h">My schools</h2><span class="hint">These come up on the school card when you make an estimate</span></div>
+        <div class="panel-body">
+          <div class="chips" id="pfSchools"></div>
+          <form class="inline-add" id="pfAddSchool" autocomplete="off">
+            <label class="field">Add a school<input id="pfSchoolName" maxlength="120" list="schoolList" placeholder="Start typing a school"></label>
+            <button type="submit" class="btn solid">Add</button>
+            <span class="msg err" id="pfSchoolMsg" role="status"></span>
+          </form>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="ph-h">
+        <div class="panel-head"><h2 id="ph-h">Estimate history</h2><span class="hint" id="pfHistCount"></span></div>
+        <div class="panel-body">
+          <div class="hist-tools">
+            <select id="pfHistSchool" aria-label="Filter by school"></select>
+            <div class="hist-actions">
+              <button type="button" class="btn" id="pfHistDownload">Download as Excel</button>
+              <button type="button" class="btn solid" id="pfMakeEstimate">Make an estimate →</button>
+            </div>
+          </div>
+          <div class="tbl-scroll"><table class="data" id="pfHistTable"></table></div>
+          <p class="note">Each estimate is saved with the figures at the time. Press <b>Open</b> to see it again with today's data, which may differ if invoices have been added since.</p>
+        </div>
+      </section>
+    </div>
   </div>
 </main>
 
@@ -541,7 +806,8 @@ const state = {
   fileName: "",
   pending: { adds: [], dels: [], types: [], settings: null },
   saving: false, saveError: "", savedAt: null, skipped: 0,
-  sel: { manager: "", school: "", cat: "", type: "", units: 1, asb: false },
+  sel: { profile: "", school: "", cat: "", type: "", units: 1, asb: false },
+  profiles: [], editSchools: false,
   query: "", step: 0, done: {},
   importRows: null,
 };
@@ -598,6 +864,156 @@ function estimate(type) {
   return out;
 }
 
+// ---------- profiles: name, schools and estimate history ----------
+// Saved on the shared server (server.py) when the page is opened from it,
+// otherwise in this browser only.
+const LOCAL_KEY = "budget-tool-profiles";
+const ME_KEY = "budget-tool-me";
+const store = {
+  mode: "local",
+  async init() {
+    if (location.protocol.startsWith("http")) {
+      try {
+        const r = await fetch("api/profiles", { cache: "no-store" });
+        if (r.ok && (r.headers.get("content-type") || "").includes("json")) {
+          this.mode = "server"; state.profiles = (await r.json()).profiles || []; return;
+        }
+      } catch (e) {}
+    }
+    try { state.profiles = JSON.parse(localStorage.getItem(LOCAL_KEY)) || []; } catch (e) { state.profiles = []; }
+  },
+  saveLocal() { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state.profiles)); } catch (e) {} },
+  async call(method, path, body) {
+    const r = await fetch("api/profiles" + path, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+    let out = {}; try { out = await r.json(); } catch (e) {}
+    if (!r.ok) { const err = new Error(out.error || "The server didn't respond. Check it's still running."); err.data = out; throw err; }
+    return out;
+  },
+  put(prof) { // replace one profile in the list with the server's copy
+    const k = state.profiles.findIndex(p => p.id === prof.id);
+    if (k >= 0) state.profiles[k] = prof; else state.profiles.push(prof);
+    return prof;
+  },
+  async refresh() {
+    if (this.mode !== "server") return;
+    try { state.profiles = (await this.call("GET", "")).profiles || []; } catch (e) {}
+  },
+  async create(name) {
+    name = name.replace(/\s+/g, " ").trim().slice(0, 80);
+    if (!name) throw new Error("Please type your name.");
+    if (this.mode === "server") return this.put(await this.call("POST", "", { name }));
+    const same = state.profiles.find(p => p.name.toLowerCase() === name.toLowerCase());
+    if (same) { const err = new Error(`There's already a profile called ${same.name}.`); err.data = { profile: same }; throw err; }
+    const p = { id: Math.random().toString(36).slice(2, 14), name, schools: [], history: [], created: new Date().toISOString().slice(0, 19) };
+    state.profiles.push(p); this.saveLocal(); return p;
+  },
+  async update(id, changes) {
+    if (this.mode === "server") return this.put(await this.call("PUT", "/" + encodeURIComponent(id), changes));
+    const p = profileById(id); if (!p) throw new Error("That profile no longer exists.");
+    if ("name" in changes) {
+      const name = changes.name.replace(/\s+/g, " ").trim().slice(0, 80);
+      if (!name) throw new Error("Please type a name.");
+      if (state.profiles.some(x => x !== p && x.name.toLowerCase() === name.toLowerCase())) throw new Error(`There's already a profile called ${name}.`);
+      p.name = name;
+    }
+    if ("schools" in changes) p.schools = changes.schools;
+    this.saveLocal(); return p;
+  },
+  async remove(id) {
+    if (this.mode === "server") await this.call("DELETE", "/" + encodeURIComponent(id));
+    state.profiles = state.profiles.filter(p => p.id !== id); this.saveLocal();
+  },
+  async addHistory(id, entry) {
+    if (this.mode === "server") return this.put(await this.call("POST", "/" + encodeURIComponent(id) + "/history", entry));
+    const p = profileById(id); if (!p) throw new Error("That profile no longer exists.");
+    p.history.unshift({ ...entry, id: Math.random().toString(36).slice(2, 14), at: new Date().toISOString().slice(0, 19) });
+    this.saveLocal(); return p;
+  },
+  async removeHistory(id, hid) {
+    if (this.mode === "server") return this.put(await this.call("DELETE", "/" + encodeURIComponent(id) + "/history/" + encodeURIComponent(hid)));
+    const p = profileById(id); p.history = p.history.filter(h => h.id !== hid); this.saveLocal(); return p;
+  },
+};
+const profileById = id => state.profiles.find(p => p.id === id);
+const me = () => profileById(state.sel.profile);
+function rememberMe() { try { localStorage.setItem(ME_KEY, state.sel.profile || ""); } catch (e) {} }
+function sameSchool(list, name) { const n = norm(name); return list.find(s => norm(s) === n); }
+
+async function addSchoolTo(prof, name) {
+  name = String(name || "").replace(/\s+/g, " ").trim();
+  if (!name) throw new Error("Please type a school name.");
+  const known = sameSchool(allSchools(), name); if (known) name = known; // use the usual spelling
+  if (sameSchool(prof.schools, name)) return sameSchool(prof.schools, name);
+  await store.update(prof.id, { schools: [...prof.schools, name].sort((a, b) => a.localeCompare(b)) });
+  return name;
+}
+
+// Save each estimate to the chosen profile (skips repeats of the latest one)
+async function saveToHistory() {
+  const p = me(), s = state.sel, e = estimate(s.type);
+  $("savedNote").textContent = "";
+  if (!p || !s.type || !e.n) return;
+  const units = Math.max(1, s.units || 1), mult = s.asb ? 1 + state.data.settings.asbestos : 1;
+  const entry = { school: s.school || "", cat: s.cat, type: s.type, units, asb: !!s.asb,
+    total: Math.round(e.typical * units * mult), lo: e.lo != null ? Math.round(e.lo * units * mult) : null,
+    hi: e.hi != null ? Math.round(e.hi * units * mult) : null, perUnit: Math.round(e.typical * mult), n: e.n, conf: e.conf };
+  const last = p.history[0];
+  if (last && ["school", "type", "units", "asb", "total"].every(k => last[k] === entry[k]) && String(last.at).slice(0, 10) === new Date().toISOString().slice(0, 10)) {
+    $("savedNote").textContent = `✓ In ${p.name}'s history`; return;
+  }
+  try { await store.addHistory(p.id, entry); $("savedNote").textContent = `✓ Saved to ${p.name}'s history`; }
+  catch (err) { $("savedNote").textContent = ""; toast("Couldn't save to your history. " + err.message); }
+  if (location.hash.startsWith("#profile")) renderProfile();
+}
+
+function fmtDate(iso) {
+  const d = new Date(iso); if (isNaN(d)) return "—";
+  return d.toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" });
+}
+function renderProfile() {
+  const p = me();
+  $("storeNote").innerHTML = store.mode === "server"
+    ? "Profiles are saved on the shared server, so they show up on any computer that uses this address."
+    : "Profiles are saved in this browser only, on this computer. To share them across computers, open the estimator from the Budget Tool server instead.";
+  const picking = location.hash !== "#profile";
+  $("pfChooser").hidden = !picking; $("profileBody").hidden = picking || !p;
+  $("plCount").textContent = `${state.profiles.length} profile${state.profiles.length === 1 ? "" : "s"}`;
+  $("pfTiles").innerHTML = state.profiles.slice().sort((a, b) => a.name.localeCompare(b.name))
+    .map(x => tile(x.id, x.name, `${x.schools.length} school${x.schools.length === 1 ? "" : "s"} · ${x.history.length} estimate${x.history.length === 1 ? "" : "s"}`, state.sel.profile === x.id)).join("") +
+    tile("__new__", "+ Create a profile", "Type your name to start", false, " add");
+  $("schoolList").innerHTML = allSchools().map(x => `<option value="${esc(x)}">`).join("");
+  if (!p) return;
+  $("pf-h").textContent = p.name;
+  $("pfSince").textContent = p.created ? `Profile created ${fmtDate(p.created)}` : "";
+  if (document.activeElement !== $("pfName")) $("pfName").value = p.name;
+  $("pfSchools").innerHTML = p.schools.length
+    ? p.schools.map(x => `<span class="chip">${esc(x)}<button type="button" data-unschool="${esc(x)}" aria-label="Remove ${esc(x)}" title="Remove">×</button></span>`).join("")
+    : `<span class="note">No schools yet. Add the schools you look after below.</span>`;
+  const schoolsInHist = [...new Set(p.history.map(h => h.school).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const f = fillSelect($("pfHistSchool"), [{ value: "", label: "All schools" }, ...schoolsInHist], $("pfHistSchool").value);
+  const rows = p.history.filter(h => !f || h.school === f);
+  $("pfHistCount").textContent = `${p.history.length} estimate${p.history.length === 1 ? "" : "s"}`;
+  $("pfHistDownload").disabled = !p.history.length;
+  $("pfHistTable").innerHTML = rows.length
+    ? `<thead><tr><th class="l">Date</th><th class="l">School</th><th class="l">Project type</th><th>Units</th><th class="l">Asbestos</th><th>Estimate</th><th>Likely range</th><th></th></tr></thead><tbody>` +
+      rows.map(h => `<tr><td class="l">${fmtDate(h.at)}</td><td class="l">${esc(h.school || "—")}</td><td class="l">${esc(h.type)}</td><td>${h.units}</td><td class="l">${h.asb ? "Yes" : "No"}</td><td><b>${money(h.total)}</b></td><td>${h.lo != null ? `${money(h.lo)} – ${money(h.hi)}` : "—"}</td>` +
+        `<td><button type="button" class="btn" data-open-hist="${esc(h.id)}">Open</button> <button type="button" class="btn danger" data-del-hist="${esc(h.id)}">Delete</button></td></tr>`).join("") + "</tbody>"
+    : `<tbody><tr><td class="l"><div class="empty">${p.history.length ? "No estimates for this school." : "No estimates yet. Each estimate you make while this profile is chosen is saved here."}</div></td></tr></tbody>`;
+}
+function downloadHistory() {
+  const p = me(); if (!p || !needXLSX()) return;
+  const ws = XLSX.utils.aoa_to_sheet([["Date", "School", "Category", "Project type", "Units", "Asbestos", "Estimate", "Range low", "Range high", "Per unit", "Based on invoices", "Confidence"],
+    ...p.history.map(h => [String(h.at).slice(0, 10), h.school, h.cat, h.type, h.units, h.asb ? "Y" : "N", h.total, h.lo, h.hi, h.perUnit, h.n, h.conf])]);
+  ws["!cols"] = [12, 28, 14, 30, 8, 9, 12, 12, 12, 12, 10, 11].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Estimates");
+  XLSX.writeFile(wb, `Estimate history - ${p.name}.xlsx`.replace(/[\\/:*?"<>|]/g, "-"));
+}
+function chooseProfile(id) {
+  if (state.sel.profile !== id) state.sel.school = "";
+  state.sel.profile = id; rememberMe(); saveSel();
+  renderAll(); renderProfile();
+}
+
 // ---------- rendering: selectors ----------
 function fillSelect(sel, items, value, placeholder) {
   sel.innerHTML = (placeholder ? `<option value="">${esc(placeholder)}</option>` : "") +
@@ -606,11 +1022,11 @@ function fillSelect(sel, items, value, placeholder) {
   sel.value = vals.includes(value) ? value : (vals[0] ?? "");
   return sel.value;
 }
-const STEPS = ["Manager", "School", "Category", "Project type", "Details", "Estimate"];
+const STEPS = ["You", "School", "Category", "Project type", "Details", "Estimate"];
 function canReach(n) { return n <= 2 || (n === 3 && !!state.sel.cat) || (n >= 4 && !!state.sel.type); }
 function stepValue(n) {
   const s = state.sel;
-  return [s.manager || (state.done[0] ? "Any" : ""), s.school || (state.done[1] ? "Any" : ""), s.cat, s.type,
+  return [me()?.name || (state.done[0] ? "Skipped" : ""), s.school || (state.done[1] ? "Any" : ""), s.cat, s.type,
     state.done[4] || state.step === 5 ? `${s.units} unit${s.units === 1 ? "" : "s"}${s.asb ? " · asbestos" : ""}` : "", ""][n];
 }
 function tile(value, title, sub, selected, extra = "") {
@@ -623,12 +1039,28 @@ function renderProjectSelectors() {
     const cls = n === state.step ? "current" : canReach(n) && (n < state.step || stepValue(n)) ? "done" : "";
     return `<button type="button" class="sn ${cls}" data-go="${n}" ${canReach(n) ? "" : "disabled"} ${n === state.step ? 'aria-current="step"' : ""}><span class="sn-num">${n + 1}</span><span class="sn-text"><span class="sn-name">${name}</span><span class="sn-val">${esc(stepValue(n)) || "&nbsp;"}</span></span></button>`;
   }).join("");
-  // step 1: manager
-  $("tilesManager").innerHTML = state.data.managers.map(m => tile(m.manager, m.manager, `${m.schools.length} schools`, s.manager === m.manager)).join("");
+  // step 1: who are you (profiles)
+  const p = me();
+  $("tilesManager").innerHTML = state.profiles.slice().sort((a, b) => a.name.localeCompare(b.name))
+    .map(x => tile(x.id, x.name, `${x.schools.length} school${x.schools.length === 1 ? "" : "s"} · ${x.history.length} estimate${x.history.length === 1 ? "" : "s"}`, s.profile === x.id)).join("") +
+    tile("__new__", "+ Create a profile", "Type your name to start", false, " add");
   // step 2: school
-  const schools = s.manager ? (state.data.managers.find(m => m.manager === s.manager)?.schools || []) : allSchools();
-  $("q1sub").textContent = (s.manager ? `${s.manager}'s schools. ` : "") + "Used on the PDF. It doesn't change the estimate. Optional, so you can press Next to skip.";
-  $("tilesSchool").innerHTML = schools.map(x => tile(x, x, "", s.school === x)).join("");
+  const schools = p ? p.schools : allSchools();
+  $("q1sub").textContent = p
+    ? (schools.length ? `${p.name}'s schools. Add another if it's not listed. ` : "You haven't added any schools yet. Add the one this project is for. ") + "Optional, so you can press Next to skip."
+    : "Used on the PDF and in your history. It doesn't change the estimate. Optional, so you can press Next to skip.";
+  if (!p || !schools.length) state.editSchools = false;
+  const editing = state.editSchools;
+  $("tilesSchool").hidden = editing;
+  $("tilesSchool").innerHTML = schools.map(x => tile(x, x, "", s.school === x)).join("") + (p ? tile("__new__", "+ Add a school", "", false, " add") : "");
+  $("schoolTools").hidden = editing || !p || !schools.length;
+  $("schoolEdit").hidden = !editing;
+  if (editing && !$("schoolEdit").contains(document.activeElement)) {
+    $("schoolEdit").innerHTML = schools.map((x, k) => `<div class="se-row" data-school="${esc(x)}"><input value="${esc(x)}" maxlength="120" list="schoolList" aria-label="School name ${k + 1}">` +
+      `<button type="button" class="btn" data-se-save>Save</button><button type="button" class="btn danger" data-se-del>Delete</button><span class="msg err" role="status"></span></div>`).join("") +
+      `<div class="se-foot"><button type="button" class="btn solid" data-se-done>Done</button><span class="note">Changing a school here doesn't change estimates already saved in your history.</span></div>`;
+  }
+  $("schoolList").innerHTML = allSchools().filter(x => !p || !sameSchool(p.schools, x)).map(x => `<option value="${esc(x)}">`).join("");
   // step 3: category
   $("tilesCat").innerHTML = categories().map(c => {
     const ts = typesIn(c), n = ts.reduce((a, t) => a + (counts[t] || 0), 0);
@@ -644,11 +1076,11 @@ function renderProjectSelectors() {
   $("asbY").setAttribute("aria-pressed", String(s.asb));
   $("asbHint").textContent = s.asb ? `The asbestos premium (${pct(state.data.settings.asbestos)}) will be added.` : "If yes, the asbestos premium is added.";
   // step 6 summary line
-  $("estSummary").textContent = [s.type, s.school || (s.manager ? `${s.manager}'s schools` : ""), `${s.units} unit${s.units === 1 ? "" : "s"}`, s.asb ? "asbestos present" : "no asbestos"].filter(Boolean).join(" · ");
-  $("pdfBtn").hidden = state.step !== 5 || location.hash === "#edit";
+  $("estSummary").textContent = [s.type, s.school, `${s.units} unit${s.units === 1 ? "" : "s"}`, s.asb ? "asbestos present" : "no asbestos"].filter(Boolean).join(" · ");
+  $("pdfBtn").hidden = state.step !== 5 || location.hash !== "#estimate";
   // Next buttons: "Skip" when nothing chosen on optional cards, disabled until a choice on required ones
   const nb = n => document.querySelector(`#wizard .step[data-step="${n}"] [data-next]`);
-  nb(0).textContent = s.manager ? "Next →" : "Skip →";
+  nb(0).textContent = p ? "Next →" : "Skip →";
   nb(1).textContent = s.school ? "Next →" : "Skip →";
   nb(2).classList.toggle("waiting", !s.cat); nb(3).classList.toggle("waiting", !s.type);
   $("deck").dataset.left = String(Math.min(2, 5 - state.step));
@@ -657,6 +1089,7 @@ function renderProjectSelectors() {
 }
 function goTo(n, dir) {
   if (n < 0 || n > 5 || !canReach(n)) return;
+  if (n !== 1) state.editSchools = false;
   const from = state.step;
   for (let k = from; k < n; k++) state.done[k] = true;
   state.step = n;
@@ -674,7 +1107,7 @@ function nextStep() {
   if (n >= 5) return;
   if (n === 2 && !state.sel.cat) return nudge();
   if (n === 3 && !state.sel.type) return nudge();
-  if (n === 4) renderResults();
+  if (n === 4) { renderResults(); saveToHistory(); }
   goTo(n + 1, 1);
 }
 function nudge() { // gentle shake when Next is pressed before choosing
@@ -683,7 +1116,7 @@ function nudge() { // gentle shake when Next is pressed before choosing
 }
 // keyboard: Space / Enter / → for next card, ← for previous
 document.addEventListener("keydown", e => {
-  if (location.hash === "#edit" || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (location.hash !== "#estimate" || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.target.closest("input, textarea, select, button, a, [contenteditable]")) return;
   if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") { e.preventDefault(); nextStep(); }
   else if (e.key === "ArrowLeft") { e.preventDefault(); goTo(state.step - 1, -1); }
@@ -1189,7 +1622,7 @@ function downloadPdf() {
   doc.text(`Prepared ${new Date().toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" })} · pre-tax · preliminary budgeting estimate only`, 40, 66);
   doc.setTextColor(43, 42, 36);
   doc.autoTable({ startY: 84, theme: "plain", styles: { font: "helvetica", fontSize: 11, cellPadding: 3 }, columnStyles: { 0: { fontStyle: "bold", cellWidth: 150 } },
-    body: [["Manager", s.manager || "—"], ["School", s.school || "—"], ["Category", s.cat], ["Project type", s.type], ["Number of units", String(units)], ["Asbestos", s.asb ? `Yes (+${pct(state.data.settings.asbestos)})` : "No"]] });
+    body: [["Prepared by", me()?.name || "—"], ["School", s.school || "—"], ["Category", s.cat], ["Project type", s.type], ["Number of units", String(units)], ["Asbestos", s.asb ? `Yes (+${pct(state.data.settings.asbestos)})` : "No"]] });
   const range = e.lo != null ? `${money(e.lo * units * mult)} – ${money(e.hi * units * mult)}` : "Not enough invoices for a range";
   doc.autoTable({ startY: doc.lastAutoTable.finalY + 12, theme: "grid", headStyles: { fillColor: green, font: "helvetica" }, styles: { font: "helvetica", fontSize: 11 }, columnStyles: { 0: { fontStyle: "bold", cellWidth: 150 } },
     head: [["Estimate", ""]],
@@ -1211,8 +1644,113 @@ function loadSel() { try { const s = JSON.parse(localStorage.getItem("budget-too
 // ---------- events ----------
 $("stepnav").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b && !b.disabled) goTo(Number(b.dataset.go)); });
 $("tilesManager").addEventListener("click", e => { const b = e.target.closest(".tile"); if (!b) return;
-  if (state.sel.manager !== b.dataset.value) state.sel.school = ""; state.sel.manager = b.dataset.value; goTo(1, 1); });
-$("tilesSchool").addEventListener("click", e => { const b = e.target.closest(".tile"); if (!b) return; state.sel.school = b.dataset.value; goTo(2, 1); });
+  if (b.dataset.value === "__new__") { $("newProfileForm").hidden = false; $("newProfileMsg").textContent = ""; $("newProfileName").focus(); return; }
+  chooseProfile(b.dataset.value); goTo(1, 1); });
+$("newProfileCancel").addEventListener("click", () => { $("newProfileForm").hidden = true; $("newProfileName").value = ""; });
+$("newProfileForm").addEventListener("submit", async e => {
+  e.preventDefault(); $("newProfileMsg").textContent = "";
+  try {
+    const p = await store.create($("newProfileName").value);
+    $("newProfileForm").hidden = true; $("newProfileName").value = "";
+    chooseProfile(p.id); toast(`Profile created for ${p.name}.`); goTo(1, 1);
+  } catch (err) {
+    const other = err.data?.profile;
+    $("newProfileMsg").innerHTML = esc(err.message) + (other ? ` <button type="button" class="linkish" data-use="${esc(other.id)}">Use that profile</button>` : "");
+  }
+});
+$("newProfileMsg").addEventListener("click", async e => { const b = e.target.closest("[data-use]"); if (!b) return;
+  await store.refresh(); $("newProfileForm").hidden = true; chooseProfile(b.dataset.use); goTo(1, 1); });
+$("tilesSchool").addEventListener("click", e => { const b = e.target.closest(".tile"); if (!b) return;
+  if (b.dataset.value === "__new__") { $("addSchoolForm").hidden = false; $("addSchoolMsg").textContent = ""; $("addSchoolName").focus(); return; }
+  state.sel.school = b.dataset.value; goTo(2, 1); });
+$("editSchoolsBtn").addEventListener("click", () => { state.editSchools = true; $("addSchoolForm").hidden = true; renderProjectSelectors(); $("schoolEdit").querySelector("input")?.focus(); });
+async function saveSchoolRow(row) {
+  const p = me(); if (!p) return;
+  const old = row.dataset.school, msg = row.querySelector(".msg"), input = row.querySelector("input");
+  let name = input.value.replace(/\s+/g, " ").trim(); msg.textContent = "";
+  if (!name) { msg.textContent = "Type a name, or press Delete to remove this school."; return; }
+  const known = sameSchool(allSchools(), name); if (known) name = known;
+  if (name === old) { input.value = name; return; }
+  if (p.schools.some(x => x !== old && norm(x) === norm(name))) { msg.textContent = `${name} is already in your list.`; return; }
+  try {
+    await store.update(p.id, { schools: p.schools.map(x => x === old ? name : x).sort((a, b) => a.localeCompare(b)) });
+    if (state.sel.school === old) state.sel.school = name;
+    document.activeElement?.blur(); renderAll(); toast(`Renamed to ${name}.`);
+  } catch (err) { msg.textContent = err.message; }
+}
+$("schoolEdit").addEventListener("click", async e => {
+  const p = me(); if (!p) return;
+  if (e.target.closest("[data-se-done]")) { state.editSchools = false; renderProjectSelectors(); return; }
+  const row = e.target.closest(".se-row"); if (!row) return;
+  if (e.target.closest("[data-se-save]")) return saveSchoolRow(row);
+  if (e.target.closest("[data-se-del]")) {
+    const old = row.dataset.school;
+    try {
+      await store.update(p.id, { schools: p.schools.filter(x => x !== old) });
+      if (state.sel.school === old) state.sel.school = "";
+      document.activeElement?.blur(); renderAll(); toast(`Removed ${old}.`);
+    } catch (err) { row.querySelector(".msg").textContent = err.message; }
+  }
+});
+$("schoolEdit").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); saveSchoolRow(e.target.closest(".se-row")); } });
+$("addSchoolCancel").addEventListener("click", () => { $("addSchoolForm").hidden = true; $("addSchoolName").value = ""; });
+$("addSchoolForm").addEventListener("submit", async e => {
+  e.preventDefault(); const p = me(); if (!p) return; $("addSchoolMsg").textContent = "";
+  try {
+    state.sel.school = await addSchoolTo(p, $("addSchoolName").value);
+    $("addSchoolForm").hidden = true; $("addSchoolName").value = ""; saveSel(); goTo(2, 1);
+  } catch (err) { $("addSchoolMsg").textContent = err.message; }
+});
+// My profile screen
+$("pfTiles").addEventListener("click", e => { const b = e.target.closest(".tile"); if (!b) return;
+  if (b.dataset.value === "__new__") { $("pfCreateForm").hidden = false; $("pfCreateMsg").textContent = ""; $("pfCreateName").focus(); return; }
+  chooseProfile(b.dataset.value); goView("profile"); });
+$("pfCreateCancel").addEventListener("click", () => { $("pfCreateForm").hidden = true; $("pfCreateName").value = ""; });
+$("pfCreateForm").addEventListener("submit", async e => {
+  e.preventDefault(); $("pfCreateMsg").textContent = "";
+  try { const p = await store.create($("pfCreateName").value); $("pfCreateForm").hidden = true; $("pfCreateName").value = ""; chooseProfile(p.id); state.justCreated = p.id; goView("profile"); toast(`Profile created for ${p.name}.`); }
+  catch (err) {
+    const other = err.data?.profile;
+    $("pfCreateMsg").innerHTML = esc(err.message) + (other ? ` <button type="button" class="linkish" data-use="${esc(other.id)}">Use that profile</button>` : "");
+  }
+});
+$("pfCreateMsg").addEventListener("click", async e => { const b = e.target.closest("[data-use]"); if (!b) return;
+  await store.refresh(); $("pfCreateForm").hidden = true; chooseProfile(b.dataset.use); goView("profile"); });
+$("pfMakeEstimate").addEventListener("click", () => { state.done = { 0: true }; location.hash = "estimate"; goTo(1, 1); });
+$("renameForm").addEventListener("submit", async e => {
+  e.preventDefault(); const p = me(); if (!p) return;
+  try { await store.update(p.id, { name: $("pfName").value }); $("renameMsg").className = "msg ok"; $("renameMsg").textContent = "Saved."; renderAll(); renderProfile(); setTitles(); }
+  catch (err) { $("renameMsg").className = "msg err"; $("renameMsg").textContent = err.message; }
+});
+$("deleteProfile").addEventListener("click", async () => {
+  const p = me(); if (!p) return;
+  if (!confirm(`Delete the profile "${p.name}", its schools and all ${p.history.length} saved estimates? This can't be undone.`)) return;
+  try { await store.remove(p.id); state.sel.profile = ""; state.sel.school = ""; rememberMe(); saveSel(); toast("Profile deleted."); renderAll(); goView("profiles"); }
+  catch (err) { alert(err.message); }
+});
+$("pfSchools").addEventListener("click", async e => { const b = e.target.closest("[data-unschool]"); const p = me(); if (!b || !p) return;
+  try { await store.update(p.id, { schools: p.schools.filter(x => x !== b.dataset.unschool) }); if (state.sel.school === b.dataset.unschool) state.sel.school = ""; renderAll(); renderProfile(); }
+  catch (err) { alert(err.message); } });
+$("pfAddSchool").addEventListener("submit", async e => {
+  e.preventDefault(); const p = me(); if (!p) return; $("pfSchoolMsg").textContent = "";
+  try { await addSchoolTo(p, $("pfSchoolName").value); $("pfSchoolName").value = ""; renderAll(); renderProfile(); $("pfSchoolName").focus(); }
+  catch (err) { $("pfSchoolMsg").textContent = err.message; }
+});
+$("pfHistSchool").addEventListener("change", renderProfile);
+$("pfHistDownload").addEventListener("click", downloadHistory);
+$("pfHistTable").addEventListener("click", async e => {
+  const p = me(); if (!p) return;
+  const del = e.target.closest("[data-del-hist]"), open = e.target.closest("[data-open-hist]");
+  if (del) { try { await store.removeHistory(p.id, del.dataset.delHist); renderAll(); renderProfile(); } catch (err) { alert(err.message); } return; }
+  if (open) {
+    const h = p.history.find(x => x.id === open.dataset.openHist); if (!h) return;
+    if (!findType(h.type)) { alert(`The project type "${h.type}" no longer exists in the data.`); return; }
+    Object.assign(state.sel, { school: h.school || "", cat: findType(h.type).category, type: h.type, units: h.units, asb: !!h.asb });
+    state.done = { 0: true, 1: true, 2: true, 3: true, 4: true };
+    location.hash = "estimate"; setView();
+    renderAll(); goTo(5, 1); $("savedNote").textContent = "Showing this estimate with today's data";
+  }
+});
 $("tilesCat").addEventListener("click", e => { const b = e.target.closest(".tile"); if (!b) return;
   if (state.sel.cat !== b.dataset.value) state.sel.type = ""; state.sel.cat = b.dataset.value; state.done[3] = false; goTo(3, 1); });
 $("tilesType").addEventListener("click", e => { const b = e.target.closest(".tile"); if (!b) return;
@@ -1295,19 +1833,81 @@ window.addEventListener("beforeunload", e => {
   if ((state.source === "upload" && pendingCount()) || (state.source === "file" && (state.saving || state.saveError))) { e.preventDefault(); e.returnValue = ""; }
 });
 
-// ---------- screens: Estimates (default) and Edit data (#edit) ----------
+// ---------- screens: profile chooser (default, the first page), #profile, #estimate, #edit ----------
+const VIEWS = { "": "Home", "#profiles": "Profiles", "#estimate": "Estimate", "#profile": "Profile", "#edit": "Edit" };
+const ARROW_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"/></svg>';
+const CAT_BLURB = { Painting: "Classrooms, gyms, hallways, exteriors and more", Doors: "Repairs, hardware, replacements and frames", Flooring: "Tile, carpet, sports floors and refinishing", Landscaping: "Turf, sod, trees, grading and outdoor work" };
+function renderHome() {
+  const counts = countByType(), inv = state.data.invoices;
+  // live example: the project type with the most invoices
+  const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+  const e = top ? estimate(top) : null;
+  if (e && e.n) {
+    const vals = e.base.map(adjusted).sort((a, b) => a - b);
+    const lo = vals[0], hi = vals[vals.length - 1], span = hi - lo || 1, P = v => Math.max(0, Math.min(100, (v - lo) / span * 100));
+    $("exCard").innerHTML = `<div class="ex-top"><span class="ex-tag">Example estimate</span><span class="ex-live">Live data</span></div>
+      <div class="ex-type">${esc(top)}</div><div class="ex-sub">${esc(findType(top)?.category || "")} · 1 unit · no asbestos</div>
+      <div class="ex-big">${money(e.typical)}</div>
+      <div class="ex-range">
+        <div class="ex-axis"></div>
+        ${e.lo != null ? `<div class="ex-band" style="left:${P(e.lo)}%;width:${P(e.hi) - P(e.lo)}%"></div>` : ""}
+        ${vals.map(v => `<span class="ex-dot" style="left:${P(v)}%"></span>`).join("")}
+        <span class="ex-mid" style="left:${P(e.typical)}%"></span>
+        ${e.lo != null ? `<span class="ex-lbl" style="left:${Math.max(8, P(e.lo))}%">${short(e.lo)}</span><span class="ex-lbl" style="left:${Math.min(92, P(e.hi))}%">${short(e.hi)}</span>` : ""}
+      </div>
+      <div class="ex-foot"><span>Based on ${e.n} past invoices</span><span>${{ good: "Good", fair: "Fair", low: "Low" }[e.conf]} confidence</span></div>`;
+  }
+  const years = inv.map(i => i.year);
+  const stats = [[inv.length, "past invoices"], [state.data.types.length, "project types"], [categories().length, "categories"], [allSchools().length, "schools"], [years.length ? `${Math.min(...years)}–${String(Math.max(...years)).slice(2)}` : "—", "years of data"]];
+  $("homeStats").innerHTML = stats.map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("");
+  $("homeCats").innerHTML = categories().map((c, k) => {
+    const ts = typesIn(c), n = ts.reduce((a, t) => a + (counts[t] || 0), 0);
+    return `<button type="button" class="row" data-cat="${esc(c)}"><span class="row-n">${String(k + 1).padStart(2, "0")}</span><span class="row-name">${esc(c)}</span>` +
+      `<span class="row-desc">${esc(CAT_BLURB[c] || ts.slice(0, 3).join(", "))}</span><span class="row-count">${ts.length} types · ${n} invoices</span><span class="row-arrow">${ARROW_SVG}</span></button>`;
+  }).join("");
+  revealAll();
+}
+function revealAll() {
+  if (!("IntersectionObserver" in window)) return;
+  document.documentElement.classList.add("js-reveal");
+  revealAll.io = revealAll.io || new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add("in"); revealAll.io.unobserve(x.target); } }), { threshold: 0.12 });
+  document.querySelectorAll("#viewHome .reveal:not(.in)").forEach(el => revealAll.io.observe(el));
+}
+function setTitles() {
+  const h = location.hash, p = me();
+  const [title, sub] = h === "#edit" ? ["Edit data", "Add new invoices, fix mistakes and change settings. Everything here feeds the managers' estimates."]
+    : h === "#profile" && p ? [`${state.justCreated === p.id ? "Welcome" : "Welcome back"}, ${p.name}`, "Your schools and the estimates you've made with this tool."]
+    : h === "#estimate" ? ["Project Budget Estimator", "Estimate the pre-tax cost of a facilities project, based on what similar jobs have cost in past invoices."]
+    : h === "#profiles" ? ["Profiles", "Start by choosing your profile, or create one with your name. Then you can make an estimate."]
+    : ["Project Budget Estimator", ""];
+  $("pageTitle").textContent = title; $("pageSub").textContent = sub;
+}
 function setView() {
-  const edit = location.hash === "#edit";
-  $("viewEstimate").hidden = edit; $("viewEdit").hidden = !edit;
-  $("editBtn").hidden = edit; $("backBtn").hidden = !edit; $("pdfBtn").hidden = edit || state.step !== 5;
+  if (location.hash === "#profile" && store.ready && !me()) history.replaceState("", "", location.pathname + location.search + "#profiles");
+  const h = location.hash in VIEWS ? location.hash : "";
+  const home = h === "", est = h === "#estimate", prof = h === "#profile", pick = h === "#profiles", edit = h === "#edit";
+  $("viewHome").hidden = !home; $("viewEstimate").hidden = !est; $("viewEdit").hidden = !edit; $("viewProfile").hidden = !(pick || prof);
+  document.body.classList.toggle("is-home", home);
+  document.querySelectorAll("#topnav [data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === "profiles" ? prof || pick : "#" + b.dataset.view === h)));
+  $("pdfBtn").hidden = !est || state.step !== 5;
   document.body.classList.toggle("edit-mode", edit);
-  $("pageTitle").textContent = edit ? "Edit data" : "Project Budget Estimator";
-  $("pageSub").textContent = edit ? "Add new invoices, fix mistakes and change settings. Everything here feeds the managers' estimates." : "Estimate the pre-tax cost of a facilities project, based on what similar jobs have cost in past invoices.";
+  if (h !== "#profile") state.justCreated = "";
+  setTitles();
+  if (home) renderHome();
+  if (pick || prof) { renderProfile(); store.refresh().then(() => { if (!store.ready) return; if (location.hash === "#profile" && !me()) return setView(); renderProfile(); renderProjectSelectors(); setTitles(); }); }
   if (edit) syncAddToSelection();
   window.scrollTo(0, 0);
 }
-$("editBtn").addEventListener("click", () => { location.hash = "edit"; });
-$("backBtn").addEventListener("click", () => { history.pushState("", "", location.pathname + location.search); setView(); });
+const goView = v => { const h = v ? "#" + v : ""; if (location.hash === h) setView(); else if (h) location.hash = v; else { history.pushState("", "", location.pathname + location.search); setView(); } };
+document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => goView(b.dataset.view)));
+$("homeLink").addEventListener("click", e => { e.preventDefault(); goView(""); });
+document.querySelector("[data-home-how]").addEventListener("click", () => $("howSec").scrollIntoView({ behavior: "smooth", block: "start" }));
+$("homeCats").addEventListener("click", e => {
+  const b = e.target.closest("[data-cat]"); if (!b) return;
+  if (state.sel.cat !== b.dataset.cat) state.sel.type = "";
+  state.sel.cat = b.dataset.cat; state.done = me() ? { 0: true, 1: true, 2: true } : {};
+  goView("estimate"); renderAll(); goTo(me() ? 3 : 0, 1);
+});
 $("plate").addEventListener("click", () => { location.hash = "edit"; });
 $("dataNoteBtn").addEventListener("click", async () => {
   const h = renderDataBar.lastHandle;
@@ -1316,21 +1916,17 @@ $("dataNoteBtn").addEventListener("click", async () => {
 });
 window.addEventListener("hashchange", setView);
 
-// ---------- logo: use the board's logo file if it's saved next to this page ----------
-(function findLogo() {
-  const names = ["hcdsb-logo.png", "hcdsb-logo.jpg", "hcdsb-logo.jpeg", "hcdsb-logo.webp", "hcdsb-logo.svg", "logo.png", "logo.jpg"];
-  const img = $("logo");
-  let k = 0;
-  img.onload = () => { img.hidden = false; $("wordmark").hidden = true; };
-  img.onerror = () => { if (++k < names.length) img.src = names[k]; };
-  img.src = names[0];
-})();
-
 // ---------- start ----------
 loadSel();
 if (!state.sel.cat) { state.sel.cat = "Painting"; state.sel.type = "Interior Room Painting"; }
+try { state.sel.profile = localStorage.getItem(ME_KEY) || ""; } catch (e) {}
 renderAll();
 setView();
+store.init().then(() => {
+  store.ready = true;
+  if (!me()) { state.sel.profile = ""; }
+  renderAll(); setView();
+});
 (async () => {
   if (!HAS_FS) return;
   try {
