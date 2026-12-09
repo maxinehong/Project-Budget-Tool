@@ -410,12 +410,17 @@ section.hero { width: 100%; display: grid; grid-template-columns: minmax(0, 1.15
 .demo-modal { border: 0; padding: 64px 24px 24px; background: transparent; max-width: none; max-height: none; width: 100vw; height: 100vh; overflow: auto; }
 .demo-modal::backdrop { background: rgba(30, 42, 54, .72); backdrop-filter: blur(4px); }
 .demo-modal[open] { display: flex; align-items: center; justify-content: center; }
-.demo-stage { display: flex; flex-direction: column; align-items: center; width: min(1100px, 92vw, calc((100vh - 170px) * 1.15)); margin: auto; }
+.demo-stage { display: flex; flex-direction: column; align-items: center; width: min(1100px, 92vw, calc((100vh - 230px) * 1.15)); margin: auto; }
 .demo-stage .imac { max-width: none; width: 100%; cursor: default; }
 .demo-stage .demo-cap { color: #fff; font-size: 18px; }
 .demo-stage .imac-expand { display: none; }
 .demo-close { position: fixed; top: 16px; right: 20px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; color: var(--deep); font-size: 26px; line-height: 1; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
 .demo-close:hover { background: var(--leaf); }
+.demo-pause { margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px 10px 16px; border-radius: 999px; border: 0; background: #fff; color: var(--deep); font: inherit; font-size: 15px; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,.2); cursor: pointer; }
+.demo-pause svg { width: 18px; height: 18px; }
+.demo-pause:hover { background: var(--leaf); }
+.demo-modal #imac { cursor: pointer; }
+#demo.paused, #demo.paused * { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: no-preference) { .demo-modal[open] .demo-stage { animation: dZoom .3s ease-out; } }
 @keyframes dZoom { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
 .demo-cap { margin: 18px 0 0; display: flex; align-items: center; gap: 10px; min-height: 28px; font-weight: 600; color: var(--ink); transition: opacity .3s; }
@@ -823,7 +828,7 @@ section.hero { width: 100%; display: grid; grid-template-columns: minmax(0, 1.15
 <footer class="wrap" id="footer">Halton Catholic District School Board · Facilities Services · For internal use. Estimates are a preliminary budgeting guide based on past invoices, not a quote.</footer>
 <dialog class="demo-modal" id="demoModal" aria-label="App demo">
   <button type="button" class="demo-close" id="demoClose" aria-label="Close demo">×</button>
-  <div class="demo-stage" id="demoStage"></div>
+  <div class="demo-stage" id="demoStage"><button type="button" class="demo-pause" id="demoPause" aria-pressed="false" aria-label="Pause demo"></button></div>
 </dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -1959,8 +1964,17 @@ function renderHome() {
   revealAll();
 }
 // ---------- homepage demo: a cursor walks through an estimate on the computer screen ----------
-const demo = { gen: 0, running: false };
-const dsleep = ms => new Promise(r => setTimeout(r, ms));
+const demo = { gen: 0, running: false, paused: false };
+// waits ms of *playing* time: the clock stops while the demo is paused
+const dsleep = ms => new Promise(r => {
+  let left = ms, last = performance.now();
+  (function tick() {
+    const now = performance.now();
+    if (!demo.paused) left -= now - last;
+    last = now;
+    if (left <= 0) r(); else setTimeout(tick, Math.min(50, Math.max(4, left)));
+  })();
+});
 function demoData() {
   const counts = countByType();
   let type = counts["Interior Door Replacement"] ? "Interior Door Replacement" : Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
@@ -2051,11 +2065,11 @@ async function runDemo() {
     $("demo").querySelector(".d-cursor").style.transform = "translate(88cqw, 52cqw)";
     await dsleep(200);
     $("dBar").style.width = "45%";
-    const t0 = performance.now(), dur = 1100;
+    const dur = 1100; let el = 0;
     while (alive()) {
-      const k = Math.min(1, (performance.now() - t0) / dur), ease = 1 - Math.pow(1 - k, 3);
+      const k = Math.min(1, el / dur), ease = 1 - Math.pow(1 - k, 3);
       $("dTotal").textContent = money(d.total * ease);
-      if (k >= 1) break; await dsleep(30);
+      if (k >= 1) break; await dsleep(30); el += 30;
     }
     if (!alive()) break;
     $("dSaved").classList.add("show");
@@ -2066,20 +2080,34 @@ function startDemo() { if (!$("demo")) return; runDemo(); }
 // click the computer to watch the demo full size (the same screen moves into the pop-up, then back)
 function openDemo() {
   const m = $("demoModal"); if (m.open) return;
-  $("demoStage").append($("imac"), $("demoCap"));
+  $("demoStage").append($("imac"), $("demoCap"), $("demoPause"));
   $("imac").setAttribute("tabindex", "-1");
+  setPaused(false);
   m.showModal(); $("demoClose").focus(); startDemo();
+}
+function setPaused(on) {
+  demo.paused = on;
+  $("demo").classList.toggle("paused", on);
+  const b = $("demoPause");
+  b.setAttribute("aria-pressed", String(on));
+  b.setAttribute("aria-label", on ? "Play demo" : "Pause demo");
+  b.innerHTML = on
+    ? '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z" fill="currentColor"/></svg><span>Play</span>'
+    : '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="4" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="11.5" y="4" width="3.5" height="12" rx="1" fill="currentColor"/></svg><span>Pause</span>';
 }
 function restoreDemo() {
   if ($("imacSlot").contains($("imac"))) return;
   $("imacSlot").append($("imac"), $("demoCap"));
   $("imac").setAttribute("tabindex", "0");
+  setPaused(false);
   startDemo();
 }
 function closeDemo() { if ($("demoModal").open) $("demoModal").close(); restoreDemo(); }
 $("demoModal").addEventListener("close", restoreDemo);
 $("demoModal").addEventListener("cancel", e => { e.preventDefault(); closeDemo(); }); // Esc key
-$("imac").addEventListener("click", () => { if (!$("demoModal").open) openDemo(); });
+$("imac").addEventListener("click", () => { if (!$("demoModal").open) openDemo(); else setPaused(!demo.paused); });
+$("demoPause").addEventListener("click", () => setPaused(!demo.paused));
+$("demoModal").addEventListener("keydown", e => { if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); setPaused(!demo.paused); } });
 $("imac").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && !$("demoModal").open) { e.preventDefault(); openDemo(); } });
 $("demoClose").addEventListener("click", closeDemo);
 $("demoModal").addEventListener("click", e => { if (e.target === $("demoModal") || e.target === $("demoStage")) closeDemo(); });
