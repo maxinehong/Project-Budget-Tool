@@ -381,7 +381,7 @@ body.swiping { overflow: hidden; }
 .is-home #viewHome { min-height: calc(100vh - 90px); display: flex; align-items: center; }
 /* latest invoices: tags that drop in and pile up at the bottom of the homepage */
 #viewHome { position: relative; overflow: hidden; flex-direction: column; justify-content: center; }
-#viewHome section.hero { padding-bottom: 28px; }
+#viewHome section.hero { padding-bottom: 28px; margin-block: auto; }  /* centred above the bubble strip, which stays at the bottom */
 .drop-floor { position: relative; width: 100%; flex: none; height: clamp(100px, 15vh, 140px); }
 .drop-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .drop-tag { position: absolute; left: 0; top: 0; display: inline-flex; align-items: baseline; gap: .45em; white-space: nowrap; padding: .38em .85em .42em; border-radius: 999px; font-size: clamp(10px, .8vw, 12px); font-weight: 600; line-height: 1.1; pointer-events: none; user-select: none; -webkit-user-select: none; box-shadow: 0 2px 8px rgba(31, 42, 54, .1); will-change: transform; visibility: hidden; }
@@ -2002,7 +2002,7 @@ function dropTags(force) {
   drop.sig = sig; drop.w = layer.offsetWidth;
   stopDrop();
   const { Engine, Bodies, Body, Composite } = Matter;
-  const W = layer.offsetWidth, H = layer.offsetHeight, floorH = $("dropFloor").offsetHeight;
+  const W = layer.offsetWidth, H = drop.H = layer.offsetHeight, floorH = $("dropFloor").offsetHeight;
   if (!W || !H) return;
   // make the tags, then keep only as many as fit comfortably in the floor area
   layer.innerHTML = list.map((inv, k) => `<div class="drop-tag c${k % 6}" title="${esc(inv.type)} · ${esc(inv.category)} · ${inv.year}${inv.school ? " · " + esc(inv.school) : ""} · ${money(inv.total)}">${esc(inv.type)}<small>${money(inv.total)}</small></div>`).join("");
@@ -2042,6 +2042,7 @@ function dropTags(force) {
     el.style.transform = `translate(${b.position.x - w / 2}px, ${b.position.y - h / 2}px) rotate(${b.angle}rad)`;
     el.style.visibility = b.position.y > -h ? "visible" : "hidden";
   });
+  drop.paint = paint;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     for (let i = 0; i < 900; i++) { Engine.update(engine, 1000 / 60); shut(); }
     drop.tags.forEach(t => { if (!t.inside) t.gone = true; }); shut();
@@ -2060,6 +2061,7 @@ function dropTags(force) {
   (function frame(now) {
     if (drop.engine !== my) return;
     if ($("viewHome").hidden) { stopDrop(); drop.sig = ""; return; }
+    syncDropHeight();
     if (pointer.dx || pointer.dy) {
       const dx = Math.max(-40, Math.min(40, pointer.dx)), dy = Math.max(-40, Math.min(40, pointer.dy));
       for (const t of drop.tags) {
@@ -2076,6 +2078,17 @@ function dropTags(force) {
     drop.raf = requestAnimationFrame(frame);
   })(last);
 }
+// when the homepage gets taller or shorter (e.g. "How it works" opens), the strip moves down with it:
+// shift the floor, the lid and every bubble by the same amount so nothing covers the content above
+function syncDropHeight() {
+  if (!drop.engine) return;
+  const H = $("dropLayer").offsetHeight, dy = H - drop.H;
+  if (!dy || !H) return;
+  drop.H = H;
+  Matter.Composite.allBodies(drop.engine.world).forEach(b => { Matter.Body.translate(b, { x: 0, y: dy }); Matter.Sleeping.set(b, false); });
+  drop.paint && drop.paint();
+}
+new ResizeObserver(syncDropHeight).observe($("viewHome"));
 window.addEventListener("resize", () => { clearTimeout(dropTags.t); dropTags.t = setTimeout(() => dropTags(false), 250); });
 // ---------- homepage demo: a cursor walks through an estimate on the computer screen ----------
 const demo = { gen: 0, running: false, paused: false };
