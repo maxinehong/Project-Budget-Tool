@@ -378,6 +378,14 @@ details.fold > summary h2 { font-weight: 600; }
 @keyframes swOut { to { transform: translateY(-55vh); opacity: 0; } }
 @keyframes swIn { from { transform: translateY(70px); opacity: 0; } to { transform: none; opacity: 1; } }
 body.swiping { overflow: hidden; }
+.curtain { position: fixed; inset: 0; z-index: 200; background: var(--deep); transform: translateY(101%); pointer-events: none; display: grid; place-items: center; }
+.curtain-stripe { position: absolute; left: 0; right: 0; top: 0; display: flex; height: 6px; } .curtain-stripe i { flex: 1; }
+.curtain-stripe i:nth-child(1) { background: var(--brand-orange); } .curtain-stripe i:nth-child(2) { background: var(--brand-blue); } .curtain-stripe i:nth-child(3) { background: var(--brand-green); }
+.curtain-word { color: #fff; font-size: clamp(28px, 4vw, 52px); font-weight: 700; letter-spacing: -.02em; opacity: 0; transform: translateY(20px); transition: opacity .3s .15s, transform .4s .15s; }
+.curtain.cover { transition: transform .55s cubic-bezier(.76, 0, .24, 1); transform: translateY(0); pointer-events: auto; }
+.curtain.cover .curtain-word { opacity: 1; transform: none; }
+.curtain.leave { transition: transform .6s cubic-bezier(.76, 0, .24, 1); transform: translateY(-101%); }
+.curtain.leave .curtain-word { opacity: 0; transform: translateY(-20px); transition: opacity .25s, transform .4s; }
 .is-home #viewHome { min-height: calc(100vh - 90px); display: flex; align-items: center; }
 .how-panel { margin: 22px 0 0; padding: 0; list-style: none; counter-reset: how; display: flex; flex-direction: column; gap: 10px; max-width: 52ch; }
 .how-panel li { counter-increment: how; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: baseline; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; color: var(--muted); }
@@ -810,6 +818,7 @@ body.swiping { overflow: hidden; }
   </div>
 </main>
 <footer class="wrap" id="footer">Halton Catholic District School Board · Facilities Services · For internal use. Estimates are a preliminary budgeting guide based on past invoices, not a quote.</footer>
+<div class="curtain" id="curtain" aria-hidden="true"><div class="curtain-stripe"><i></i><i></i><i></i></div><span class="curtain-word" id="curtainWord"></span></div>
 <dialog class="demo-modal" id="demoModal" aria-label="App demo">
   <button type="button" class="demo-close" id="demoClose" aria-label="Close demo">×</button>
   <div class="demo-stage" id="demoStage"></div>
@@ -2026,16 +2035,27 @@ function setView() {
   window.scrollTo(0, 0);
 }
 const goView = v => { const h = v ? "#" + v : ""; if (location.hash === h) setView(); else if (h) location.hash = v; else { history.pushState("", "", location.pathname + location.search); setView(); } };
-// leaving the homepage: it swipes up, then the next page rises in
+// leaving the homepage: the page lifts away, a blue panel sweeps up over the screen and on off the top, and the next page rises in
+const CURTAIN_WORDS = { profiles: "Who's estimating?", profile: "Your profile", edit: "Edit data", estimate: "Let's estimate" };
 function swipeTo(v) {
-  const home = $("viewHome");
+  const home = $("viewHome"), cur = $("curtain");
   if (home.hidden || document.body.classList.contains("swiping") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return goView(v);
-  document.body.classList.add("swiping"); home.classList.add("swipe-out");
+  document.body.classList.add("swiping");
+  $("curtainWord").textContent = CURTAIN_WORDS[v] || "";
+  home.classList.add("swipe-out");
+  cur.classList.remove("leave"); void cur.offsetWidth; cur.classList.add("cover");
   setTimeout(() => {
-    goView(v); home.classList.remove("swipe-out"); document.body.classList.remove("swiping");
+    goView(v); setView(); home.classList.remove("swipe-out");
     const next = $({ profiles: "viewProfile", profile: "viewProfile", edit: "viewEdit", estimate: "viewEstimate" }[v] || "viewHome");
-    if (next) { next.classList.remove("swipe-in"); void next.offsetWidth; next.classList.add("swipe-in"); setTimeout(() => next.classList.remove("swipe-in"), 700); }
-  }, 520);
+    setTimeout(() => {
+      cur.classList.add("leave"); cur.classList.remove("cover");
+      next.classList.remove("swipe-in"); void next.offsetWidth; next.classList.add("swipe-in");
+      setTimeout(() => {
+        cur.style.transition = "none"; cur.classList.remove("leave"); void cur.offsetWidth; cur.style.transition = "";
+        next.classList.remove("swipe-in"); document.body.classList.remove("swiping");
+      }, 700);
+    }, 260);
+  }, 600);
 }
 document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => swipeTo(b.dataset.view)));
 $("homeLink").addEventListener("click", e => { e.preventDefault(); goView(""); });
