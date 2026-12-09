@@ -470,7 +470,7 @@ body.swiping { overflow: hidden; }
   .js-reveal .reveal.in { opacity: 1; transform: none; }
 }
 /* Home and section toggles */
-body:not(.edit-mode) #plate { display: none; }
+#plate { display: none; } /* the same information is shown on each page below the header */
 .home-btn { width: auto; height: 50px; flex: none; border: 0; background: transparent; color: var(--leaf-ink); display: grid; place-items: center; padding: 0; transition: color .15s, transform .15s; }
 .home-btn svg { height: 100%; width: auto; aspect-ratio: 30 / 26; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .home-btn:hover { color: var(--brand-orange); transform: translateY(-1px); }
@@ -478,7 +478,10 @@ body:not(.edit-mode) #plate { display: none; }
 .slim .home-btn { height: 40px; }
 .home-btn:focus-visible { outline: 2px solid var(--sign); outline-offset: 2px; border-radius: 6px; }
 .home-link { display: block; border-radius: 6px; }
-.topnav button { padding: 7px 14px; font-size: 14px; }
+.topnav { display: flex; flex-wrap: wrap; gap: 8px; }
+.topnav button { padding: 8px 16px; font-size: 14px; font-weight: 600; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); transition: background .15s, border-color .15s, color .15s; }
+.topnav button:hover { border-color: var(--sign); color: var(--sign); }
+.topnav button[aria-pressed="true"] { background: var(--deep); border-color: var(--deep); color: #fff; }
 </style>
 </head>
 <body>
@@ -502,9 +505,9 @@ body:not(.edit-mode) #plate { display: none; }
     </nav>
     <div class="mast-right">
       <button type="button" class="sign-plate" id="plate" title="Where the invoice data comes from">—</button>
-      <nav class="seg topnav" id="topnav" aria-label="Sections">
-        <button type="button" data-view="estimate">Make an estimate</button>
+      <nav class="topnav" id="topnav" aria-label="Sections">
         <button type="button" data-view="profiles">Profiles</button>
+        <button type="button" data-view="estimate">Make an estimate</button>
         <button type="button" data-view="edit">Edit data</button>
       </nav>
       <button type="button" class="pdf-btn" id="pdfBtn">Download PDF</button>
