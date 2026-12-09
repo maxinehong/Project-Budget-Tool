@@ -471,10 +471,11 @@ body.swiping { overflow: hidden; }
 }
 /* Home and section toggles */
 body:not(.edit-mode) #plate { display: none; }
-.home-btn { width: 42px; height: 42px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--leaf-ink); display: grid; place-items: center; padding: 0; transition: background .15s, color .15s, border-color .15s, transform .15s; }
-.home-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.home-btn:hover { background: var(--leaf); border-color: var(--sign); transform: translateY(-1px); }
-.home-btn[aria-current="page"] { background: var(--deep); border-color: var(--deep); color: #fff; }
+.home-btn { width: 36px; height: 36px; flex: none; border: 0; background: transparent; color: var(--leaf-ink); display: grid; place-items: center; padding: 0; transition: color .15s, transform .15s; }
+.home-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.home-btn:hover { color: var(--brand-orange); transform: translateY(-1px); }
+.home-btn[aria-current="page"] { color: var(--deep); }
+.home-btn:focus-visible { outline: 2px solid var(--sign); outline-offset: 2px; border-radius: 6px; }
 .home-link { display: block; border-radius: 6px; }
 .topnav button { padding: 7px 14px; font-size: 14px; }
 </style>
