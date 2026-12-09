@@ -7,6 +7,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
 <style>
 /* Halton Catholic DSB colours: blue, orange and green on white, clean sans-serif type. */
 :root {
@@ -378,6 +379,20 @@ details.fold > summary h2 { font-weight: 600; }
 @keyframes pageRise { from { transform: translateY(100vh); } }
 body.swiping { overflow: hidden; }
 .is-home #viewHome { min-height: calc(100vh - 90px); display: flex; align-items: center; }
+/* latest invoices: tags that drop in and pile up at the bottom of the homepage */
+#viewHome { position: relative; overflow: hidden; flex-direction: column; justify-content: center; }
+#viewHome section.hero { padding-bottom: 28px; }
+.drop-floor { position: relative; width: 100%; flex: none; height: clamp(96px, 14vh, 130px); }
+.drop-label { position: absolute; left: max(16px, calc((100% - 1288px) / 2)); top: 0; margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); opacity: .8; }
+.drop-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.drop-tag { position: absolute; left: 0; top: 0; display: inline-flex; align-items: baseline; gap: .45em; white-space: nowrap; padding: .4em .95em .45em; border-radius: 999px; font-size: clamp(12px, 1.05vw, 15px); font-weight: 600; line-height: 1.1; pointer-events: none; user-select: none; -webkit-user-select: none; box-shadow: 0 2px 8px rgba(31, 42, 54, .1); will-change: transform; visibility: hidden; }
+.drop-tag small { font-size: .85em; font-weight: 500; opacity: .8; }
+.drop-tag.c0 { background: var(--brand-orange); color: #2a2118; }
+.drop-tag.c1 { background: var(--brand-blue); color: #fff; }
+.drop-tag.c2 { background: var(--brand-green); color: #1f2a1a; }
+.drop-tag.c3 { background: var(--deep); color: #fff; }
+.drop-tag.c4 { background: #e9dfd0; color: var(--ink); }
+.drop-tag.c5 { background: #cfdceb; color: var(--deep); }
 .how-panel { margin: 22px 0 0; padding: 0; list-style: none; counter-reset: how; display: flex; flex-direction: column; gap: 10px; max-width: 52ch; }
 .how-panel li { counter-increment: how; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: baseline; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; color: var(--muted); }
 .how-panel li::before { content: "0" counter(how); font-size: 20px; font-weight: 700; color: var(--serA); }
@@ -550,7 +565,8 @@ section.hero { width: 100%; display: grid; grid-template-columns: minmax(0, 1.15
       </div>
     </div>
   </section>
-
+  <div class="drop-floor" id="dropFloor"><p class="drop-label">Latest invoices</p></div>
+  <section class="drop-layer" id="dropLayer" aria-label="Most recently added invoices"></section>
 </main>
 
 <!-- ================= ESTIMATES (managers) ================= -->
@@ -1345,6 +1361,7 @@ function renderDataBar() {
 }
 
 function renderAll() {
+  if (typeof dropTags === "function" && $("viewHome") && !$("viewHome").hidden) setTimeout(() => dropTags(false));
   renderProjectSelectors(); renderSettings(); renderResults(); renderTable(); renderAddForm(); renderDataBar(); saveSel();
 }
 
@@ -1962,7 +1979,84 @@ function renderHome() {
   const counts = countByType();
   startDemo();
   revealAll();
+  dropTags(!drop.raf);  // fresh drop each time you arrive on the homepage
 }
+// ---------- homepage: the latest invoices fall in as tags and pile up at the bottom (Matter.js physics) ----------
+const drop = { engine: null, raf: 0, tags: [], sig: "", w: 0 };
+function latestInvoices(n) {
+  return state.data.invoices.map((inv, k) => ({ inv, k })).sort((a, b) =>
+    (b.inv.addedOn || "").localeCompare(a.inv.addedOn || "") || b.inv.year - a.inv.year || b.k - a.k).slice(0, n).map(x => x.inv);
+}
+function stopDrop() { cancelAnimationFrame(drop.raf); drop.raf = 0; if (drop.off) { drop.off(); drop.off = null; } if (drop.engine) { Matter.Engine.clear(drop.engine); drop.engine = null; } }
+function dropTags(force) {
+  const layer = $("dropLayer");
+  if (!layer || $("viewHome").hidden || typeof Matter === "undefined") return;
+  const list = latestInvoices(14), sig = list.map(i => i.id).join();
+  if (!force && sig === drop.sig && layer.offsetWidth === drop.w) return;
+  drop.sig = sig; drop.w = layer.offsetWidth;
+  stopDrop();
+  const { Engine, Bodies, Body, Composite } = Matter;
+  const W = layer.offsetWidth, H = layer.offsetHeight, floorH = $("dropFloor").offsetHeight;
+  if (!W || !H) return;
+  // make the tags, then keep only as many as fit comfortably in the floor area
+  layer.innerHTML = list.map((inv, k) => `<div class="drop-tag c${k % 6}" title="${esc(inv.type)} · ${esc(inv.category)} · ${inv.year}${inv.school ? " · " + esc(inv.school) : ""} · ${money(inv.total)}">${esc(inv.type)}<small>${money(inv.total)}${inv.school ? " · " + esc(inv.school) : " · " + inv.year}</small></div>`).join("");
+  let room = W * floorH * 0.3;
+  const els = [...layer.children].filter(el => (room -= el.offsetWidth * el.offsetHeight) > 0 || el === layer.firstChild);
+  [...layer.children].forEach(el => { if (!els.includes(el)) el.remove(); });
+  const engine = drop.engine = Engine.create({ enableSleeping: true });
+  const wall = { isStatic: true, friction: 0.8 };
+  Composite.add(engine.world, [
+    Bodies.rectangle(W / 2, H + 40, W + 400, 80, wall),
+    Bodies.rectangle(-40, H / 2 - 1000, 80, H + 2000, wall),
+    Bodies.rectangle(W + 40, H / 2 - 1000, 80, H + 2000, wall),
+  ]);
+  drop.tags = els.map((el, k) => {
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const x = Math.min(W - w / 2 - 10, Math.max(w / 2 + 10, W * (0.12 + Math.random() * 0.76)));
+    const b = Bodies.rectangle(x, -h - k * (h * 1.6), w, h, { chamfer: { radius: h / 2 - 0.5 }, restitution: 0.3, friction: 0.5, frictionAir: 0.012, density: 0.002 });
+    Body.setAngle(b, (Math.random() - 0.5) * 0.8);
+    Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.06);
+    Composite.add(engine.world, b);
+    return { el, b, w, h };
+  });
+  const paint = () => drop.tags.forEach(({ el, b, w, h }) => {
+    el.style.transform = `translate(${b.position.x - w / 2}px, ${b.position.y - h / 2}px) rotate(${b.angle}rad)`;
+    el.style.visibility = b.position.y > -h ? "visible" : "hidden";
+  });
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    for (let i = 0; i < 900; i++) Engine.update(engine, 1000 / 60);
+    paint(); return;
+  }
+  // the cursor nudges the bubbles: moving over one pushes it along in the same direction
+  const pointer = { x: -1e4, y: -1e4, dx: 0, dy: 0 };
+  const onMove = e => {
+    const r = layer.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (pointer.x > -1e3) { pointer.dx += x - pointer.x; pointer.dy += y - pointer.y; }
+    pointer.x = x; pointer.y = y;
+  };
+  window.addEventListener("pointermove", onMove);
+  drop.off = () => window.removeEventListener("pointermove", onMove);
+  const my = engine; let last = performance.now();
+  (function frame(now) {
+    if (drop.engine !== my) return;
+    if ($("viewHome").hidden) { stopDrop(); drop.sig = ""; return; }
+    if (pointer.dx || pointer.dy) {
+      const dx = Math.max(-40, Math.min(40, pointer.dx)), dy = Math.max(-40, Math.min(40, pointer.dy));
+      for (const t of drop.tags) {
+        const ex = Math.abs(pointer.x - t.b.position.x) - t.w / 2, ey = Math.abs(pointer.y - t.b.position.y) - t.h / 2;
+        if (ex > 14 || ey > 14) continue;  // only bubbles under (or right next to) the cursor
+        Matter.Sleeping.set(t.b, false);
+        Body.setVelocity(t.b, { x: t.b.velocity.x * 0.5 + dx * 0.45, y: t.b.velocity.y * 0.5 + dy * 0.45 });
+        Body.setAngularVelocity(t.b, t.b.angularVelocity + (dx * (pointer.y - t.b.position.y) < 0 ? 0.01 : -0.01));
+      }
+      pointer.dx = pointer.dy = 0;
+    }
+    Engine.update(engine, Math.min(1000 / 30, now - last || 16.7)); last = now;
+    paint();
+    drop.raf = requestAnimationFrame(frame);
+  })(last);
+}
+window.addEventListener("resize", () => { clearTimeout(dropTags.t); dropTags.t = setTimeout(() => dropTags(false), 250); });
 // ---------- homepage demo: a cursor walks through an estimate on the computer screen ----------
 const demo = { gen: 0, running: false, paused: false };
 // waits ms of *playing* time: the clock stops while the demo is paused
