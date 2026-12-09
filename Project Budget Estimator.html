@@ -49,6 +49,9 @@ h1, h2, h3 { font-family: var(--font); text-wrap: balance; margin: 0; letter-spa
 .pdf-btn { background: var(--sign); color: var(--sign-ink); border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 700; font-size: 14px; }
 .pdf-btn:hover { opacity: .9; }
 .pdf-btn:disabled { opacity: .5; cursor: not-allowed; }
+.q-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.q-row .pdf-btn { flex: none; margin-top: 4px; }
+.foot-actions { display: inline-flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .sign-plate { background: var(--leaf); color: var(--leaf-ink); border: 1px solid var(--leaf-line); border-radius: 6px; padding: 4px 10px; font-weight: 600; font-size: 14px; }
 
 .layout { display: flex; flex-direction: column; gap: 20px; padding-block: 20px; }
@@ -510,7 +513,6 @@ section.hero { width: 100%; display: grid; grid-template-columns: minmax(0, 1.15
         <button type="button" data-view="estimate">Make an estimate</button>
         <button type="button" data-view="edit">Edit data</button>
       </nav>
-      <button type="button" class="pdf-btn" id="pdfBtn">Download PDF</button>
     </div>
   </div>
 </header>
@@ -625,7 +627,7 @@ section.hero { width: 100%; display: grid; grid-template-columns: minmax(0, 1.15
       </section>
 
       <section class="step" tabindex="-1" data-step="5" aria-labelledby="q5" hidden>
-        <div class="q"><span class="q-num">Step 6 of 6</span><h2 id="q5">Estimate</h2><p id="estSummary"></p></div>
+        <div class="q-row"><div class="q"><span class="q-num">Step 6 of 6</span><h2 id="q5">Estimate</h2><p id="estSummary"></p></div><button type="button" class="pdf-btn" id="pdfBtn">Download PDF</button></div>
         <div class="kpis" id="kpis"></div>
         <div class="verdict" id="verdict"></div>
 
@@ -656,7 +658,7 @@ section.hero { width: 100%; display: grid; grid-template-columns: minmax(0, 1.15
           <p><b>Old spreadsheet method</b>, shown for comparison: average each year's per-unit costs, average those yearly figures, then add 4% (5% for Doors).</p>
         </div>
 
-        <div class="step-foot"><button type="button" class="btn ghost" data-back>← Change details</button><span class="saved-note" id="savedNote" role="status"></span><button type="button" class="btn" id="newEstimate">Start a new estimate</button></div>
+        <div class="step-foot"><button type="button" class="btn ghost" data-back>← Change details</button><span class="saved-note" id="savedNote" role="status"></span><span class="foot-actions"><button type="button" class="pdf-btn" id="pdfBtn2">Download PDF</button><button type="button" class="btn" id="newEstimate">Start a new estimate</button></span></div>
       </section>
 
     </div></div>
@@ -1113,7 +1115,6 @@ function renderProjectSelectors() {
   $("asbHint").textContent = s.asb ? `The asbestos premium (${pct(state.data.settings.asbestos)}) will be added.` : "If yes, the asbestos premium is added.";
   // step 6 summary line
   $("estSummary").textContent = [s.type, s.school, `${s.units} unit${s.units === 1 ? "" : "s"}`, s.asb ? "asbestos present" : "no asbestos"].filter(Boolean).join(" · ");
-  $("pdfBtn").hidden = state.step !== 5 || location.hash !== "#estimate";
   // Next buttons: "Skip" when nothing chosen on optional cards, disabled until a choice on required ones
   const nb = n => document.querySelector(`#wizard .step[data-step="${n}"] [data-next]`);
   nb(0).textContent = p ? "Next →" : "Skip →";
@@ -1178,10 +1179,10 @@ function renderResults() {
   if (!s.type || !e.n) {
     $("kpis").innerHTML = kpi("Estimated total", "—", "No past invoices yet", true) + kpi("Likely range", "—", "") + kpi("Per unit", "—", "") + kpi("Based on", "0 invoices", "");
     $("verdict").innerHTML = s.type ? `<p>There are no past invoices for <b>${esc(s.type)}</b> yet, so there's nothing to base an estimate on. Add one in <b>Add an invoice</b> below.</p>` : `<p>Pick a project type to see an estimate.</p>`;
-    $("pdfBtn").disabled = true;
+    setPdf(false);
     renderChart(e); return;
   }
-  $("pdfBtn").disabled = false;
+  setPdf(true);
   const total = e.typical * units * mult;
   const range = e.lo != null ? `${money(e.lo * units * mult)} – ${money(e.hi * units * mult)}` : "—";
   const confLabel = { good: "Good", fair: "Fair", low: "Low" }[e.conf];
@@ -1946,6 +1947,8 @@ $("impInput").addEventListener("change", e => { const f = e.target.files[0]; if 
 $("impConfirm").addEventListener("click", confirmImport);
 $("impCancel").addEventListener("click", () => { state.importRows = null; $("impPreview").hidden = true; $("impMsg").textContent = ""; });
 $("pdfBtn").addEventListener("click", downloadPdf);
+$("pdfBtn2").addEventListener("click", downloadPdf);
+function setPdf(on) { $("pdfBtn").disabled = $("pdfBtn2").disabled = !on; }
 window.addEventListener("beforeunload", e => {
   if ((state.source === "upload" && pendingCount()) || ((state.source === "file" || state.source === "web") && (state.saving || state.saveError))) { e.preventDefault(); e.returnValue = ""; }
 });
@@ -2110,7 +2113,6 @@ function setView() {
   document.body.classList.toggle("is-picking", pick);
   document.body.classList.toggle("slim", home || pick);
   document.querySelectorAll("#topnav [data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === "profiles" ? prof || pick : "#" + b.dataset.view === h)));
-  $("pdfBtn").hidden = !est || state.step !== 5;
   document.body.classList.toggle("edit-mode", edit);
   if (h !== "#profile") state.justCreated = "";
   setTitles();
