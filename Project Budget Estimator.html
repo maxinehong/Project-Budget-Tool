@@ -382,10 +382,9 @@ body.swiping { overflow: hidden; }
 /* latest invoices: tags that drop in and pile up at the bottom of the homepage */
 #viewHome { position: relative; overflow: hidden; flex-direction: column; justify-content: center; }
 #viewHome section.hero { padding-bottom: 28px; }
-.drop-floor { position: relative; width: 100%; flex: none; height: clamp(96px, 14vh, 130px); }
-.drop-label { position: absolute; left: max(16px, calc((100% - 1288px) / 2)); top: 0; margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); opacity: .8; }
+.drop-floor { position: relative; width: 100%; flex: none; height: clamp(100px, 15vh, 140px); }
 .drop-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
-.drop-tag { position: absolute; left: 0; top: 0; display: inline-flex; align-items: baseline; gap: .45em; white-space: nowrap; padding: .4em .95em .45em; border-radius: 999px; font-size: clamp(12px, 1.05vw, 15px); font-weight: 600; line-height: 1.1; pointer-events: none; user-select: none; -webkit-user-select: none; box-shadow: 0 2px 8px rgba(31, 42, 54, .1); will-change: transform; visibility: hidden; }
+.drop-tag { position: absolute; left: 0; top: 0; display: inline-flex; align-items: baseline; gap: .45em; white-space: nowrap; padding: .38em .85em .42em; border-radius: 999px; font-size: clamp(10px, .8vw, 12px); font-weight: 600; line-height: 1.1; pointer-events: none; user-select: none; -webkit-user-select: none; box-shadow: 0 2px 8px rgba(31, 42, 54, .1); will-change: transform; visibility: hidden; }
 .drop-tag small { font-size: .85em; font-weight: 500; opacity: .8; }
 .drop-tag.c0 { background: var(--brand-orange); color: #2a2118; }
 .drop-tag.c1 { background: var(--brand-blue); color: #fff; }
@@ -565,7 +564,7 @@ section.hero { width: 100%; display: grid; grid-template-columns: minmax(0, 1.15
       </div>
     </div>
   </section>
-  <div class="drop-floor" id="dropFloor"><p class="drop-label">Latest invoices</p></div>
+  <div class="drop-floor" id="dropFloor" aria-hidden="true"></div>
   <section class="drop-layer" id="dropLayer" aria-label="Most recently added invoices"></section>
 </main>
 
@@ -1983,6 +1982,13 @@ function renderHome() {
 }
 // ---------- homepage: the latest invoices fall in as tags and pile up at the bottom (Matter.js physics) ----------
 const drop = { engine: null, raf: 0, tags: [], sig: "", w: 0 };
+// the newest few first, then a random mix of other past invoices to fill the strip
+function bubbleInvoices(nLatest, nTotal) {
+  const latest = latestInvoices(nLatest), ids = new Set(latest.map(i => i.id));
+  const rest = state.data.invoices.filter(i => !ids.has(i.id));
+  for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  return [...latest, ...rest].slice(0, nTotal);
+}
 function latestInvoices(n) {
   return state.data.invoices.map((inv, k) => ({ inv, k })).sort((a, b) =>
     (b.inv.addedOn || "").localeCompare(a.inv.addedOn || "") || b.inv.year - a.inv.year || b.k - a.k).slice(0, n).map(x => x.inv);
@@ -1991,7 +1997,7 @@ function stopDrop() { cancelAnimationFrame(drop.raf); drop.raf = 0; if (drop.off
 function dropTags(force) {
   const layer = $("dropLayer");
   if (!layer || $("viewHome").hidden || typeof Matter === "undefined") return;
-  const list = latestInvoices(14), sig = list.map(i => i.id).join();
+  const sig = latestInvoices(6).map(i => i.id).join(), list = bubbleInvoices(6, 90);
   if (!force && sig === drop.sig && layer.offsetWidth === drop.w) return;
   drop.sig = sig; drop.w = layer.offsetWidth;
   stopDrop();
@@ -1999,8 +2005,8 @@ function dropTags(force) {
   const W = layer.offsetWidth, H = layer.offsetHeight, floorH = $("dropFloor").offsetHeight;
   if (!W || !H) return;
   // make the tags, then keep only as many as fit comfortably in the floor area
-  layer.innerHTML = list.map((inv, k) => `<div class="drop-tag c${k % 6}" title="${esc(inv.type)} · ${esc(inv.category)} · ${inv.year}${inv.school ? " · " + esc(inv.school) : ""} · ${money(inv.total)}">${esc(inv.type)}<small>${money(inv.total)}${inv.school ? " · " + esc(inv.school) : " · " + inv.year}</small></div>`).join("");
-  let room = W * floorH * 0.3;
+  layer.innerHTML = list.map((inv, k) => `<div class="drop-tag c${k % 6}" title="${esc(inv.type)} · ${esc(inv.category)} · ${inv.year}${inv.school ? " · " + esc(inv.school) : ""} · ${money(inv.total)}">${esc(inv.type)}<small>${money(inv.total)}</small></div>`).join("");
+  let room = W * floorH * 0.85;
   const els = [...layer.children].filter(el => (room -= el.offsetWidth * el.offsetHeight) > 0 || el === layer.firstChild);
   [...layer.children].forEach(el => { if (!els.includes(el)) el.remove(); });
   const engine = drop.engine = Engine.create({ enableSleeping: true });
@@ -2010,21 +2016,35 @@ function dropTags(force) {
     Bodies.rectangle(-40, H / 2 - 1000, 80, H + 2000, wall),
     Bodies.rectangle(W + 40, H / 2 - 1000, 80, H + 2000, wall),
   ]);
+  // an invisible lid along the top of the strip: bubbles fall through it on the way down,
+  // then it holds them in so they can't be pushed up over the buttons
+  const lidY = H - floorH;
+  Composite.add(engine.world, Bodies.rectangle(W / 2, lidY - 40, W + 400, 80, { isStatic: true, collisionFilter: { category: 2 } }));
   drop.tags = els.map((el, k) => {
     const w = el.offsetWidth, h = el.offsetHeight;
-    const x = Math.min(W - w / 2 - 10, Math.max(w / 2 + 10, W * (0.12 + Math.random() * 0.76)));
-    const b = Bodies.rectangle(x, -h - k * (h * 1.6), w, h, { chamfer: { radius: h / 2 - 0.5 }, restitution: 0.3, friction: 0.5, frictionAir: 0.012, density: 0.002 });
+    const x = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, W * Math.random()));
+    const b = Bodies.rectangle(x, -h - k * h * 0.7 - Math.random() * 40, w, h, { chamfer: { radius: h / 2 - 0.5 }, restitution: 0.2, friction: 0.5, frictionAir: 0.012, density: 0.002, collisionFilter: { mask: 1 } });
     Body.setAngle(b, (Math.random() - 0.5) * 0.8);
     Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.06);
     Composite.add(engine.world, b);
-    return { el, b, w, h };
+    return { el, b, w, h, inside: false };
   });
+  const t0 = performance.now();
+  const shut = () => {  // close the lid over each bubble once it is fully inside; drop any that don't fit
+    for (const t of drop.tags) {
+      if (t.inside) continue;
+      if (t.b.bounds.min.y > lidY + 1) { t.inside = true; t.b.collisionFilter.mask = 1 | 2; }
+      else if (performance.now() - t0 > 9000 || t.gone) { t.gone = true; t.el.remove(); Composite.remove(engine.world, t.b); }
+    }
+    drop.tags = drop.tags.filter(t => !t.gone);
+  };
   const paint = () => drop.tags.forEach(({ el, b, w, h }) => {
     el.style.transform = `translate(${b.position.x - w / 2}px, ${b.position.y - h / 2}px) rotate(${b.angle}rad)`;
     el.style.visibility = b.position.y > -h ? "visible" : "hidden";
   });
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    for (let i = 0; i < 900; i++) Engine.update(engine, 1000 / 60);
+    for (let i = 0; i < 900; i++) { Engine.update(engine, 1000 / 60); shut(); }
+    drop.tags.forEach(t => { if (!t.inside) t.gone = true; }); shut();
     paint(); return;
   }
   // the cursor nudges the bubbles: moving over one pushes it along in the same direction
@@ -2044,7 +2064,7 @@ function dropTags(force) {
       const dx = Math.max(-40, Math.min(40, pointer.dx)), dy = Math.max(-40, Math.min(40, pointer.dy));
       for (const t of drop.tags) {
         const ex = Math.abs(pointer.x - t.b.position.x) - t.w / 2, ey = Math.abs(pointer.y - t.b.position.y) - t.h / 2;
-        if (ex > 14 || ey > 14) continue;  // only bubbles under (or right next to) the cursor
+        if (!t.inside || ex > 14 || ey > 14) continue;  // only bubbles under (or right next to) the cursor
         Matter.Sleeping.set(t.b, false);
         Body.setVelocity(t.b, { x: t.b.velocity.x * 0.5 + dx * 0.45, y: t.b.velocity.y * 0.5 + dy * 0.45 });
         Body.setAngularVelocity(t.b, t.b.angularVelocity + (dx * (pointer.y - t.b.position.y) < 0 ? 0.01 : -0.01));
@@ -2052,7 +2072,7 @@ function dropTags(force) {
       pointer.dx = pointer.dy = 0;
     }
     Engine.update(engine, Math.min(1000 / 30, now - last || 16.7)); last = now;
-    paint();
+    shut(); paint();
     drop.raf = requestAnimationFrame(frame);
   })(last);
 }
