@@ -61,14 +61,15 @@ def load_inv():
         with open(INV_DB, encoding="utf-8") as f:
             d = json.load(f)
         if isinstance(d, dict):
-            return {"adds": d.get("adds") or [], "dels": d.get("dels") or [], "types": d.get("types") or [], "settings": d.get("settings")}
+            return {"adds": d.get("adds") or [], "dels": d.get("dels") or [], "types": d.get("types") or [],
+                    "ops": d.get("ops") or [], "settings": d.get("settings")}
     except FileNotFoundError:
         pass
     except (ValueError, OSError) as e:
         if os.path.exists(INV_DB):
             os.replace(INV_DB, INV_DB + f".damaged-{int(time.time())}")
         print("invoices.json could not be read, started fresh:", e)
-    return {"adds": [], "dels": [], "types": [], "settings": None}
+    return {"adds": [], "dels": [], "types": [], "ops": [], "settings": None}
 
 
 def save_inv(d):
@@ -97,6 +98,45 @@ def clean_invoice(x):
     if not inv["id"] or not inv["type"] or not inv["category"] or inv["total"] <= 0:
         return None
     return inv
+
+
+def clean_op(o):
+    """A rename, move or delete of a category or project type. Returns None if unusable."""
+    if not isinstance(o, dict):
+        return None
+    kind = o.get("op")
+    if kind == "renameCat":
+        op = {"op": kind, "from": clean(o.get("from"), 60), "to": clean(o.get("to"), 60)}
+    elif kind == "renameType":
+        op = {"op": kind, "from": clean(o.get("from"), 120), "to": clean(o.get("to"), 120)}
+    elif kind == "moveType":
+        op = {"op": kind, "type": clean(o.get("type"), 120), "to": clean(o.get("to"), 60)}
+    elif kind == "delType":
+        op = {"op": kind, "type": clean(o.get("type"), 120)}
+    elif kind == "delCat":
+        op = {"op": kind, "cat": clean(o.get("cat"), 60)}
+    else:
+        return None
+    return op if all(v for v in op.values()) else None
+
+
+def apply_op(d, o):
+    """Apply an op to the invoices and project types added on the website.
+    (The client applies the full list of ops to its built-in data.)"""
+    k = o["op"]
+    for x in d["adds"] + d["types"]:
+        if k == "renameCat" and x.get("category") == o["from"]:
+            x["category"] = o["to"]
+        elif k == "renameType" and x.get("type") == o["from"]:
+            x["type"] = o["to"]
+        elif k == "moveType" and x.get("type") == o["type"]:
+            x["category"] = o["to"]
+    if k == "delType":
+        d["adds"] = [a for a in d["adds"] if a.get("type") != o["type"]]
+        d["types"] = [t for t in d["types"] if t.get("type") != o["type"]]
+    elif k == "delCat":
+        d["adds"] = [a for a in d["adds"] if a.get("category") != o["cat"]]
+        d["types"] = [t for t in d["types"] if t.get("category") != o["cat"]]
 
 
 def clean(s, n=MAX_NAME):
@@ -184,7 +224,7 @@ class Handler(SimpleHTTPRequestHandler):
         return self.reply(*out)
 
     def invoices(self):
-        """POST /api/invoices {adds, dels, types, settings}: apply one person's changes, return everything."""
+        """POST /api/invoices {adds, dels, types, ops, settings}: apply one person's changes, return everything."""
         try:
             body = self.body()
         except ValueError:
@@ -208,6 +248,11 @@ class Handler(SimpleHTTPRequestHandler):
                 if isinstance(t, dict) and clean(t.get("type"), 120) and clean(t.get("type"), 120).lower() not in names:
                     d["types"].append({"category": clean(t.get("category"), 60), "type": clean(t.get("type"), 120)})
                     names.add(t["type"].lower())
+            for o in (body.get("ops") or [])[:200]:
+                o = clean_op(o)
+                if o:
+                    apply_op(d, o)
+                    d["ops"].append(o)
             st = body.get("settings")
             if isinstance(st, dict):
                 try:

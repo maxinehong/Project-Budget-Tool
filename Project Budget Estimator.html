@@ -305,6 +305,26 @@ details.fold > summary h2 { font-weight: 600; }
 .inline-add .msg { flex-basis: 100%; }
 .inline-add .msg:empty { display: none; }
 #viewProfile .layout > div#profileBody { display: flex; flex-direction: column; gap: 20px; }
+.cat-list { display: flex; flex-direction: column; gap: 8px; }
+.ct-cat { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.ct-cat > summary { display: flex; align-items: baseline; gap: 10px; padding: 10px 14px; cursor: pointer; list-style: none; font-weight: 600; font-size: 16px; }
+.ct-cat > summary::-webkit-details-marker { display: none; }
+.ct-cat > summary::before { content: "›"; color: var(--muted); display: inline-block; width: 10px; transition: transform .15s; }
+.ct-cat[open] > summary::before { transform: rotate(90deg); }
+.ct-n { color: var(--muted); font-size: 13px; font-weight: 400; }
+.ct-body { padding: 2px 14px 12px 34px; border-top: 1px solid var(--line); }
+.ct-row { display: flex; align-items: center; gap: 6px 12px; padding: 7px 0; border-bottom: 1px dashed var(--line); flex-wrap: wrap; }
+.ct-row.ct-catrow { border-bottom: 1px solid var(--line); padding: 9px 0; }
+.ct-row .ct-name { flex: 1 1 14ch; min-width: 0; }
+.ct-acts { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.ct-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; flex: 1 1 100%; }
+.ct-form input, .ct-form select { flex: 1 1 200px; max-width: 340px; }
+.ct-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; flex: 1 1 200px; max-width: 340px; }
+.ct-form label input { max-width: none; }
+.ct-err { color: var(--bad); font-size: 13px; flex-basis: 100%; }
+.ct-err:empty { display: none; }
+.ct-more { margin-top: 8px; }
+.ct-addcat { margin-top: 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--leaf); color: var(--leaf-ink); border: 1px solid var(--leaf-line); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 14px; font-weight: 600; }
 .chip button { border: 0; background: transparent; color: var(--leaf-ink); width: 22px; height: 22px; border-radius: 50%; font-size: 15px; line-height: 1; padding: 0; }
@@ -811,6 +831,14 @@ section.hero { width: 100%; display: grid; grid-template-columns: minmax(0, 1.15
     </section>
 
     <!-- ALL INVOICES -->
+    <section class="panel" aria-labelledby="ct-h" id="catPanel">
+      <div class="panel-head"><h2 id="ct-h">Categories &amp; project types</h2><span class="hint">Renaming or moving updates every invoice filed under it</span></div>
+      <div class="panel-body">
+        <div class="cat-list" id="catList"></div>
+        <div class="ct-addcat" id="ctAddCat"></div>
+      </div>
+    </section>
+
     <section class="panel" aria-labelledby="all-h">
       <div class="panel-head"><h2 id="all-h">All invoices</h2><span class="hint">Search to find and fix mistakes</span></div>
       <div class="panel-body">
@@ -861,7 +889,7 @@ const state = {
   source: "web",            // web (saved by the website: server or this browser) | file (Excel, saved in place) | upload (Excel, must download to save)
   handle: null,
   fileName: "",
-  pending: { adds: [], dels: [], types: [], settings: null },
+  pending: { adds: [], dels: [], types: [], ops: [], settings: null },
   saving: false, saveError: "", savedAt: null, skipped: 0,
   sel: { profile: "", school: "", cat: "", type: "", units: 1, asb: false },
   profiles: [], editSchools: false,
@@ -876,7 +904,7 @@ const money = v => (v < 0 ? "-$" : "$") + Math.round(Math.abs(v)).toLocaleString
 const money2 = v => "$" + Number(v).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const thisYear = () => Math.max(new Date().getFullYear(), ...state.data.invoices.map(i => i.year));
 const editable = () => state.source !== "builtin";
-const pendingCount = () => state.pending.adds.length + state.pending.dels.length + state.pending.types.length + (state.pending.settings ? 1 : 0);
+const pendingCount = () => state.pending.adds.length + state.pending.dels.length + state.pending.types.length + (state.pending.ops || []).length + (state.pending.settings ? 1 : 0);
 
 function toast(msg) {
   const t = $("toast"); t.textContent = msg; t.hidden = false;
@@ -1360,6 +1388,7 @@ function renderDataBar() {
 }
 
 function renderAll() {
+  fixSelection(); renderCats();
   if (typeof dropTags === "function" && $("viewHome") && !$("viewHome").hidden) setTimeout(() => dropTags(false));
   renderProjectSelectors(); renderSettings(); renderResults(); renderTable(); renderAddForm(); renderDataBar(); saveSel();
 }
@@ -1479,7 +1508,7 @@ function buildWorkbook(data) {
 // ---------- open / save ----------
 function adopt(parsed, source, name, handle) {
   state.data = parsed.data; state.source = source; state.fileName = name; state.handle = handle || null;
-  state.pending = { adds: [], dels: [], types: [], settings: null };
+  state.pending = emptyChanges();
   state.saveError = ""; state.savedAt = null; state.skipped = parsed.skipped;
   renderAll();
   toast(`Opened ${name}: ${parsed.data.invoices.length} invoices` + (parsed.skipped ? ` (${parsed.skipped} incomplete row${parsed.skipped === 1 ? "" : "s"} skipped)` : ""));
@@ -1525,14 +1554,31 @@ function confirmDiscard() {
 // Everything added on the site is kept as changes on top of the built-in data:
 // on the shared server (server.py) when there is one, otherwise in this browser.
 const INV_KEY = "budget-tool-invoices";
-const emptyChanges = () => ({ adds: [], dels: [], types: [], settings: null });
-function applyChanges(data, ch) {
+const emptyChanges = () => ({ adds: [], dels: [], types: [], ops: [], settings: null });
+// Renames, moves and deletes of categories and project types ("ops"). Each one changes every
+// invoice filed under that name, so renaming a type renames all of its invoices too.
+function applyOps(data, ops) {
+  for (const o of ops || []) {
+    if (o.op === "renameCat") { for (const x of [...data.types, ...data.invoices]) if (x.category === o.from) x.category = o.to; }
+    else if (o.op === "renameType") { for (const x of [...data.types, ...data.invoices]) if (x.type === o.from) x.type = o.to; }
+    else if (o.op === "moveType") { for (const x of [...data.types, ...data.invoices]) if (x.type === o.type) x.category = o.to; }
+    else if (o.op === "delType") { data.types = data.types.filter(t => t.type !== o.type); data.invoices = data.invoices.filter(i => i.type !== o.type); }
+    else if (o.op === "delCat") { data.types = data.types.filter(t => t.category !== o.cat); data.invoices = data.invoices.filter(i => i.category !== o.cat); }
+  }
+  return data;
+}
+// The website's saved changes: ops first (they apply to the built-in data; invoices and types
+// added on the site were already updated when each op was saved). An Excel file's unsaved
+// changes: ops last, so they also cover invoices added in this session.
+function applyChanges(data, ch, opsFirst = true) {
+  if (opsFirst) applyOps(data, ch.ops);
   const dels = new Set(ch.dels || []);
   data.invoices = data.invoices.filter(i => !dels.has(i.id));
   const ids = new Set(data.invoices.map(i => i.id));
   for (const a of ch.adds || []) if (!ids.has(a.id) && !dels.has(a.id)) { data.invoices.push(a); ids.add(a.id); }
   for (const t of ch.types || []) if (!data.types.some(x => norm(x.type) === norm(t.type))) data.types.push(t);
   if (ch.settings) data.settings = { ...ch.settings };
+  if (!opsFirst) applyOps(data, ch.ops);
   return data;
 }
 const invStore = {
@@ -1557,6 +1603,7 @@ const invStore = {
     for (const a of ch.adds) if (!ids.has(a.id)) { d.adds.push(a); ids.add(a.id); }
     for (const i of ch.dels) { if (ids.has(i)) { d.adds = d.adds.filter(a => a.id !== i); ids.delete(i); } else if (!d.dels.includes(i)) d.dels.push(i); }
     for (const t of ch.types) if (!d.types.some(x => norm(x.type) === norm(t.type))) d.types.push(t);
+    for (const o of ch.ops || []) { const tmp = applyOps({ invoices: d.adds, types: d.types }, [o]); d.adds = tmp.invoices; d.types = tmp.types; (d.ops = d.ops || []).push(o); }
     if (ch.settings) d.settings = { ...ch.settings };
     localStorage.setItem(INV_KEY, JSON.stringify(d));
   },
@@ -1578,7 +1625,7 @@ async function saveWeb() {
     state.savedAt = new Date();
   } catch (e) {
     // keep the changes so "Retry save" can send them again
-    state.pending = { adds: [...ch.adds, ...state.pending.adds], dels: [...ch.dels, ...state.pending.dels], types: [...ch.types, ...state.pending.types], settings: state.pending.settings || ch.settings };
+    state.pending = { adds: [...ch.adds, ...state.pending.adds], dels: [...ch.dels, ...state.pending.dels], types: [...ch.types, ...state.pending.types], ops: [...(ch.ops || []), ...state.pending.ops], settings: state.pending.settings || ch.settings };
     state.saveError = invStore.mode === "server" ? "Couldn't reach the server, so this change isn't saved yet. Check the server is running, then click “Retry save”." : "Couldn't save in this browser. Your browser may be blocking site storage.";
   }
   state.saving = false;
@@ -1587,7 +1634,7 @@ async function saveWeb() {
 
 // Saving re-reads the file first and re-applies only *this* person's changes,
 // so invoices someone else saved in the meantime aren't wiped out.
-function applyPending(data) { return applyChanges(data, state.pending); }
+function applyPending(data) { return applyChanges(data, state.pending, false); }
 let saveChain = Promise.resolve();
 function commit() {
   renderAll();
@@ -1606,7 +1653,7 @@ async function saveToHandle() {
     const buf = XLSX.write(buildWorkbook(merged), { bookType: "xlsx", type: "array" });
     const w = await h.createWritable();
     await w.write(buf); await w.close();
-    state.data = merged; state.pending = { adds: [], dels: [], types: [], settings: null };
+    state.data = merged; state.pending = emptyChanges();
     state.savedAt = new Date();
   } catch (e) {
     state.saveError = /permission/i.test(e.message) ? e.message : "Couldn't save. The file may be open in Excel, or OneDrive may be offline. Your changes are kept on this page; close the file in Excel and click “Retry save”.";
@@ -1619,7 +1666,7 @@ function downloadData() {
   if (!needXLSX()) return;
   const name = state.source === "web" ? "Budget Tool Data.xlsx" : state.fileName;
   XLSX.writeFile(buildWorkbook(state.data), name);
-  if (state.source === "upload") { state.pending = { adds: [], dels: [], types: [], settings: null }; renderDataBar(); toast(`Downloaded ${name}. Replace the file on SharePoint with it.`); }
+  if (state.source === "upload") { state.pending = emptyChanges(); renderDataBar(); toast(`Downloaded ${name}. Replace the file on SharePoint with it.`); }
 }
 
 // tiny IndexedDB key/value store, used only to remember which file was opened last
@@ -1677,6 +1724,139 @@ function deleteInvoice(id) {
   commit();
   toast("Invoice deleted.");
 }
+
+// ---------- categories & project types: add, rename, move, delete ----------
+state.ctEdit = null;          // which row is being edited, e.g. { kind: "renameType", key: "Door Repairs" }
+state.ctOpen = new Set();     // which categories are expanded
+const clean1 = v => String(v || "").trim().replace(/\s+/g, " ");
+function fixSelection() {
+  const s = state.sel;
+  if (s.cat && !categories().includes(s.cat)) s.cat = "";
+  if (s.type && !(findType(s.type) && findType(s.type).type === s.type)) s.type = "";
+  else if (s.type && findType(s.type).category !== s.cat) s.cat = findType(s.type).category;
+}
+function renderCats() {
+  const list = $("catList"); if (!list) return;
+  if (list.contains(document.activeElement) && document.activeElement.matches("input, select")) return;  // don't wipe what someone is typing
+  const counts = countByType(), ed = editable(), E = state.ctEdit || {};
+  const dis = ed ? "" : " disabled";
+  const form = (kind, key, fields, saveLabel) => `<form class="ct-form" data-kind="${kind}" data-key="${esc(key)}">${fields}<button type="submit" class="btn solid">${saveLabel}</button><button type="button" class="btn ghost" data-act="cancel">Cancel</button><span class="ct-err" role="status"></span></form>`;
+  list.innerHTML = categories().map(c => {
+    const ts = typesIn(c), n = ts.reduce((a, t) => a + (counts[t] || 0), 0);
+    const open = state.ctOpen.has(c) || (E.key === c) || ts.includes(E.key);
+    const catRow = E.kind === "renameCat" && E.key === c
+      ? `<div class="ct-row ct-catrow">${form("renameCat", c, `<input name="to" value="${esc(c)}" maxlength="60" aria-label="New name for the ${esc(c)} category">`, "Save name")}</div>`
+      : `<div class="ct-row ct-catrow"><span class="ct-name">Category: <b>${esc(c)}</b></span><span class="ct-acts"><button type="button" class="btn" data-act="renameCat" data-key="${esc(c)}"${dis}>Rename category</button><button type="button" class="btn danger" data-act="delCat" data-key="${esc(c)}"${dis}>Delete category</button></span></div>`;
+    const rows = ts.map(t => {
+      const k = counts[t] || 0, cnt = `<span class="ct-n">${k} invoice${k === 1 ? "" : "s"}</span>`;
+      if (E.key === t && E.kind === "renameType") return `<div class="ct-row">${form("renameType", t, `<input name="to" value="${esc(t)}" maxlength="120" aria-label="New name for ${esc(t)}">`, "Save name")}</div>`;
+      if (E.key === t && E.kind === "moveType") return `<div class="ct-row"><span class="ct-name">${esc(t)}</span>${cnt}${form("moveType", t, `<select name="to" aria-label="Move ${esc(t)} to category">${categories().filter(x => x !== c).map(x => `<option>${esc(x)}</option>`).join("")}</select>`, "Move")}</div>`;
+      return `<div class="ct-row"><span class="ct-name">${esc(t)}</span>${cnt}<span class="ct-acts"><button type="button" class="btn" data-act="renameType" data-key="${esc(t)}"${dis}>Rename</button>${categories().length > 1 ? `<button type="button" class="btn" data-act="moveType" data-key="${esc(t)}"${dis}>Move</button>` : ""}<button type="button" class="btn danger" data-act="delType" data-key="${esc(t)}"${dis}>Delete</button></span></div>`;
+    }).join("");
+    const add = E.kind === "addType" && E.key === c
+      ? `<div class="ct-row">${form("addType", c, `<input name="type" maxlength="120" placeholder="New project type in ${esc(c)}" aria-label="New project type name">`, "Add")}</div>`
+      : `<button type="button" class="btn ghost ct-more" data-act="addType" data-key="${esc(c)}"${dis}>+ Add a project type</button>`;
+    return `<details class="ct-cat" data-cat="${esc(c)}"${open ? " open" : ""}><summary>${esc(c)} <span class="ct-n">${ts.length} project type${ts.length === 1 ? "" : "s"} · ${n} invoice${n === 1 ? "" : "s"}</span></summary><div class="ct-body">${catRow}${rows}${add}</div></details>`;
+  }).join("");
+  $("ctAddCat").innerHTML = E.kind === "addCat"
+    ? form("addCat", "", `<label>New category name<input name="cat" maxlength="60" placeholder="e.g. Roofing"></label><label>Its first project type<input name="type" maxlength="120" placeholder="e.g. Flat Roof Repair"></label>`, "Add category")
+    : `<button type="button" class="btn" data-act="addCat"${dis}>+ Add a category</button>`;
+  const f = document.querySelector("#catPanel form input, #catPanel form select");
+  if (f && state.ctEdit && state.ctEdit.focus) { state.ctEdit.focus = false; f.focus(); if (f.select) f.select(); }
+}
+function doOp(op, msg) {
+  if (document.activeElement) document.activeElement.blur();
+  applyOps(state.data, [op]);
+  (state.pending.ops = state.pending.ops || []).push(op);
+  const s = state.sel;
+  if (op.op === "renameCat") { if (s.cat === op.from) s.cat = op.to; if (state.ctOpen.delete(op.from)) state.ctOpen.add(op.to); }
+  if (op.op === "renameType" && s.type === op.from) s.type = op.to;
+  if (op.op === "moveType") state.ctOpen.add(op.to);
+  state.ctEdit = null;
+  commit();
+  toast(msg);
+}
+function addTypeTo(cat, type) {
+  if (document.activeElement) document.activeElement.blur();
+  const t = { category: cat, type };
+  state.data.types.push(t); state.pending.types.push(t);
+  state.ctOpen.add(cat); state.ctEdit = null;
+  commit();
+}
+function ctSubmit(f) {
+  const kind = f.dataset.kind, key = f.dataset.key, err = f.querySelector(".ct-err"), v = n => clean1(f.elements[n] && f.elements[n].value);
+  const fail = (m, n) => { err.textContent = m; if (n && f.elements[n]) f.elements[n].focus(); };
+  const counts = countByType();
+  if (kind === "renameCat") {
+    const to = v("to");
+    if (!to) return fail("Type a name for the category.", "to");
+    if (to === key) { state.ctEdit = null; document.activeElement.blur(); return renderCats(); }
+    const ex = categories().find(c => norm(c) === norm(to) && c !== key);
+    if (ex) return fail(`There's already a category called “${ex}”.`, "to");
+    const n = typesIn(key).reduce((a, t) => a + (counts[t] || 0), 0);
+    return doOp({ op: "renameCat", from: key, to }, `Renamed “${key}” to “${to}”. ${n} invoice${n === 1 ? "" : "s"} updated.`);
+  }
+  if (kind === "renameType") {
+    const to = v("to");
+    if (!to) return fail("Type a name for the project type.", "to");
+    if (to === key) { state.ctEdit = null; document.activeElement.blur(); return renderCats(); }
+    const ex = findType(to);
+    if (ex && ex.type !== key) return fail(`“${ex.type}” is already a project type under ${ex.category}.`, "to");
+    const n = counts[key] || 0;
+    return doOp({ op: "renameType", from: key, to }, `Renamed “${key}” to “${to}”. ${n} invoice${n === 1 ? "" : "s"} updated.`);
+  }
+  if (kind === "moveType") {
+    const to = f.elements.to.value, n = counts[key] || 0;
+    if (!to) return fail("Pick a category.");
+    return doOp({ op: "moveType", type: key, to }, `Moved “${key}” to ${to}, with its ${n} invoice${n === 1 ? "" : "s"}.`);
+  }
+  if (kind === "addType") {
+    const type = v("type");
+    if (!type) return fail("Type a name for the new project type.", "type");
+    const ex = findType(type);
+    if (ex) return fail(`“${ex.type}” is already a project type under ${ex.category}.`, "type");
+    addTypeTo(key, type);
+    return toast(`Added “${type}” to ${key}. Add invoices for it to start getting estimates.`);
+  }
+  if (kind === "addCat") {
+    const cat = v("cat"), type = v("type");
+    if (!cat) return fail("Type a name for the new category.", "cat");
+    const exc = categories().find(c => norm(c) === norm(cat));
+    if (exc) return fail(`There's already a category called “${exc}”.`, "cat");
+    if (!type) return fail("Every category needs at least one project type. Type its first one.", "type");
+    const ex = findType(type);
+    if (ex) return fail(`“${ex.type}” is already a project type under ${ex.category}.`, "type");
+    addTypeTo(cat, type);
+    return toast(`New category “${cat}” added, with “${type}”.`);
+  }
+}
+function ctAction(act, key) {
+  const counts = countByType();
+  if (act === "cancel") { state.ctEdit = null; document.activeElement.blur(); return renderCats(); }
+  if (act === "delType") {
+    const n = counts[key] || 0, cat = (findType(key) || {}).category;
+    if (typesIn(cat).length === 1 && !confirm(`“${key}” is the only project type in ${cat}, so deleting it also removes the ${cat} category.\n\nContinue?`)) return;
+    if (!confirm(`Delete the project type “${key}”${n ? ` and its ${n} invoice${n === 1 ? "" : "s"}` : ""}?\n\nThis removes ${n ? "them" : "it"} from everyone's estimates.`)) return;
+    return doOp({ op: "delType", type: key }, `Deleted “${key}”${n ? ` and its ${n} invoice${n === 1 ? "" : "s"}` : ""}.`);
+  }
+  if (act === "delCat") {
+    const ts = typesIn(key), n = ts.reduce((a, t) => a + (counts[t] || 0), 0);
+    if (!confirm(`Delete the category “${key}”?\n\nThis also deletes its ${ts.length} project type${ts.length === 1 ? "" : "s"} and ${n} invoice${n === 1 ? "" : "s"}, for everyone.\n\nTo keep a project type, move it to another category first.`)) return;
+    return doOp({ op: "delCat", cat: key }, `Deleted the ${key} category, its ${ts.length} project type${ts.length === 1 ? "" : "s"} and ${n} invoice${n === 1 ? "" : "s"}.`);
+  }
+  state.ctEdit = { kind: act, key: key || "", focus: true };
+  renderCats();
+}
+$("catPanel").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!b || b.disabled) return;
+  ctAction(b.dataset.act, b.dataset.key);
+});
+$("catPanel").addEventListener("submit", e => { e.preventDefault(); ctSubmit(e.target); });
+$("catPanel").addEventListener("keydown", e => { if (e.key === "Escape" && state.ctEdit) { state.ctEdit = null; document.activeElement.blur(); renderCats(); } });
+$("catList").addEventListener("toggle", e => {
+  const d = e.target; if (!d.matches || !d.matches("details.ct-cat")) return;
+  if (d.open) state.ctOpen.add(d.dataset.cat); else state.ctOpen.delete(d.dataset.cat);
+}, true);
 
 // ---------- bulk import ----------
 function downloadTemplate() {
