@@ -1,0 +1,22 @@
+{
+  "rules": {
+    "profiles": {
+      ".read": "auth != null && auth.token.email === 'staff@hcdsb-budget-tool.firebaseapp.com'",
+      "$id": {
+        ".write": "auth != null && auth.token.email === 'staff@hcdsb-budget-tool.firebaseapp.com'",
+        ".validate": "$id.length <= 40 && newData.hasChildren(['id', 'name'])",
+        "id": { ".validate": "newData.val() === $id" },
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+        "created": { ".validate": "newData.isString() && newData.val().length <= 30" },
+        "schools": { "$n": { ".validate": "newData.isString() && newData.val().length <= 200" } },
+        "history": {
+          "$hid": {
+            ".validate": "$hid.length <= 40 && newData.hasChildren(['id', 'type', 'total', 'at'])",
+            "$field": { ".validate": "(newData.isString() && newData.val().length <= 200) || newData.isNumber() || newData.isBoolean()" }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

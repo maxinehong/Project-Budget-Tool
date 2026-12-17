@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="locked">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -296,6 +296,20 @@ details.fold > summary h2 { font-weight: 600; }
 @media (hover: none) { .kbd-hint { display: none; } }
 .btn.waiting { opacity: .45; }
 
+/* Password screen */
+#gate { display: none; }
+.locked { overflow: hidden; }
+.locked body > *:not(#gate) { visibility: hidden; }
+.locked #gate { display: grid; place-items: center; position: fixed; inset: 0; z-index: 9999; background: var(--bg); padding: 20px; }
+#gateForm { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 28px; display: grid; gap: 14px; }
+#gateForm[hidden] { display: none; }
+#gateForm h1 { font-size: 24px; }
+#gateForm p { margin: 0; color: var(--muted); font-size: 15px; }
+#gateForm label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+#gateForm input { width: 100%; font-size: 16px; padding: 10px 12px; text-align: left; }
+#gateForm .btn { justify-self: start; }
+#gateMsg { min-height: 1.4em; }
+
 /* Profiles */
 .tile.add { border-style: dashed; background: transparent; color: var(--sign); justify-content: center; }
 .tile.add .t-title { color: var(--sign); }
@@ -526,6 +540,16 @@ section.hero { width: 100%; display: grid; grid-template-columns: minmax(0, 1.15
 </head>
 <body>
 
+<div id="gate">
+  <form id="gateForm" hidden>
+    <h1>Budget Estimator</h1>
+    <p>Enter the username and password to open the site.</p>
+    <label>Username<input type="text" id="gateUser" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label>Password<input type="password" id="gatePass" autocomplete="current-password" required></label>
+    <button type="submit" class="btn solid big" id="gateGo">Open</button>
+    <span class="msg err" id="gateMsg" role="alert"></span>
+  </form>
+</div>
 <div class="brandbar" aria-hidden="true"><span></span><span></span><span></span></div>
 <header class="masthead">
   <div class="wrap">
@@ -716,7 +740,7 @@ section.hero { width: 100%; display: grid; grid-template-columns: minmax(0, 1.15
         <button type="button" class="hn-link" id="pfCreateCancel">Cancel</button>
         <span class="msg err" id="pfCreateMsg" role="status"></span>
       </form>
-      <p class="store-note" id="storeNote"></p>
+      <p class="store-note"><span id="storeNote"></span> <button type="button" class="linkish" id="lockSite" hidden>Lock the site on this computer</button></p>
     </div>
     <div id="profileBody">
       <div><button type="button" class="btn ghost" data-view="profiles">← Switch profile</button></div>
@@ -953,13 +977,133 @@ function estimate(type) {
 }
 
 // ---------- profiles: name, schools and estimate history ----------
-// Saved on the shared server (server.py) when the page is opened from it,
-// otherwise in this browser only.
+// Saved in the online database below, so everyone sees the same profiles on any
+// computer. With no database address: on the shared server (server.py) when the
+// page is opened from it, otherwise in this browser only.
+// The address comes from Firebase > Realtime Database (its rules are in firebase-rules.json).
+const CLOUD_DB = "https://hcdsb-budget-tool-default-rtdb.firebaseio.com";
+// Everyone shares one Firebase sign-in, with a username and password. Firebase wants an
+// email, so the username gets AUTH_DOMAIN added behind the scenes. The web API key
+// is not a secret: the database only opens to this sign-in. With no key there is no password.
+const AUTH_KEY = "AIzaSyAlQ3QM3VQeQz4Bf69hmwfX0MGD2wDbJkM";
+const AUTH_DOMAIN = "@hcdsb-budget-tool.firebaseapp.com";
+const AUTH_STORE = "budget-tool-signin";
 const LOCAL_KEY = "budget-tool-profiles";
+const UPLOADED_KEY = "budget-tool-profiles-uploaded";
 const ME_KEY = "budget-tool-me";
+const profileKey = () => Math.random().toString(36).slice(2, 14);
+// Online, a history is stored by entry id so two people can save at the same time.
+const auth = {
+  token: "", until: 0, refreshing: null,
+  async post(url, body, type) {
+    let r;
+    try { r = await fetch(url + "?key=" + AUTH_KEY, { method: "POST", headers: { "Content-Type": type }, body }); }
+    catch (e) { const err = new Error("Couldn't connect. Check your internet connection and try again."); err.net = true; throw err; }
+    const out = await r.json().catch(() => ({}));
+    if (r.ok) return out;
+    const code = String(out.error?.message || "");
+    const err = new Error(/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(code) ? "That username or password isn't right. Please try again."
+      : /TOO_MANY_ATTEMPTS/.test(code) ? "Too many tries. Wait a few minutes, then try again." : "Couldn't sign in. Please try again.");
+    err.net = r.status >= 500; throw err;
+  },
+  keep(token, refresh, secs) {
+    this.token = token; this.until = Date.now() + (Number(secs) - 120) * 1000;
+    try { localStorage.setItem(AUTH_STORE, refresh); } catch (e) {}
+  },
+  async signIn(username, password) {
+    const o = await this.post("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword", JSON.stringify({ email: username.trim().toLowerCase() + AUTH_DOMAIN, password, returnSecureToken: true }), "application/json");
+    this.keep(o.idToken, o.refreshToken, o.expiresIn);
+  },
+  saved() { try { return localStorage.getItem(AUTH_STORE) || ""; } catch (e) { return ""; } },
+  async get() { // a current sign-in, renewed when it runs out (about hourly)
+    if (this.token && Date.now() < this.until) return this.token;
+    this.refreshing = this.refreshing || this.renew().finally(() => { this.refreshing = null; });
+    await this.refreshing; return this.token;
+  },
+  async renew() {
+    const saved = this.saved();
+    if (!saved) { this.lock(); throw new Error("Please enter the username and password."); }
+    try {
+      const o = await this.post("https://securetoken.googleapis.com/v1/token", new URLSearchParams({ grant_type: "refresh_token", refresh_token: saved }).toString(), "application/x-www-form-urlencoded");
+      this.keep(o.id_token, o.refresh_token, o.expires_in);
+    } catch (e) {
+      if (!e.net) { this.forget(); this.lock(); } // the password was changed
+      throw e;
+    }
+  },
+  forget() { this.token = ""; this.until = 0; try { localStorage.removeItem(AUTH_STORE); } catch (e) {} },
+  lock(msg = "") { document.documentElement.classList.add("locked"); $("gateForm").hidden = false; $("gateMsg").textContent = msg; $("gateUser").focus(); },
+  unlock() { document.documentElement.classList.remove("locked"); $("gateForm").hidden = true; $("gatePass").value = ""; },
+  // Resolves once someone is signed in
+  async open() {
+    if (!AUTH_KEY) return this.unlock();
+    const entered = new Promise(done => $("gateForm").addEventListener("submit", async e => {
+      e.preventDefault(); $("gateMsg").textContent = ""; $("gateGo").disabled = true;
+      try { await this.signIn($("gateUser").value, $("gatePass").value); this.unlock(); done(); if (store.ready) { await store.refresh(); renderAll(); setView(); } }
+      catch (err) { $("gateMsg").textContent = err.message; $("gatePass").select(); }
+      $("gateGo").disabled = false;
+    }));
+    if (this.saved()) { try { await this.get(); return this.unlock(); } catch (e) { this.lock(e.net ? e.message : ""); } }
+    else this.lock();
+    return entered;
+  },
+};
+const cloud = {
+  async call(method, path, body) {
+    const key = AUTH_KEY ? "?auth=" + encodeURIComponent(await auth.get()) : "";
+    let r;
+    try { r = await fetch(CLOUD_DB.replace(/\/+$/, "") + "/profiles" + path + ".json" + key, { method, cache: "no-store", body: body === undefined ? undefined : JSON.stringify(body) }); }
+    catch (e) { throw new Error("Couldn't reach the online profiles. Check your internet connection and try again."); }
+    if (!r.ok) throw new Error("The online profiles didn't accept that. Please try again.");
+    return r.json();
+  },
+  path: (...ids) => ids.map(x => "/" + encodeURIComponent(x)).join(""),
+  byId: list => Object.fromEntries(list.map(h => [h.id, h])),
+  read(id, p) { // the database leaves out empty lists, so put them back
+    if (!p || !p.name) return null;
+    const history = Object.entries(p.history || {}).map(([k, h]) => ({ ...h, id: k })).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    return { id, name: String(p.name), created: p.created || "", schools: Object.values(p.schools || {}), history };
+  },
+  async list() { return Object.entries(await this.call("GET", "") || {}).map(([id, p]) => this.read(id, p)).filter(Boolean); },
+  async one(id) {
+    const p = this.read(id, await this.call("GET", this.path(id)));
+    if (!p) { state.profiles = state.profiles.filter(x => x.id !== id); throw new Error("That profile no longer exists."); }
+    return p;
+  },
+  // Once per browser: add the profiles made here before they were kept online.
+  // A profile with the same name online is joined up with this one.
+  async uploadOld() {
+    let old = [];
+    try { if (localStorage.getItem(UPLOADED_KEY)) return; old = JSON.parse(localStorage.getItem(LOCAL_KEY)) || []; } catch (e) { return; }
+    if (/^(localhost|127\.|10\.|192\.168\.|172\.)/.test(location.hostname)) { // profiles kept by server.py
+      try { const r = await fetch("api/profiles", { cache: "no-store" }); if (r.ok) old = old.concat((await r.json()).profiles || []); } catch (e) {}
+    }
+    for (const p of old) {
+      if (!p || !p.id || !p.name) continue;
+      const same = state.profiles.find(x => x.id === p.id) || state.profiles.find(x => x.name.toLowerCase() === p.name.toLowerCase());
+      const id = same ? same.id : p.id, schools = [...(same ? same.schools : [])];
+      for (const x of p.schools || []) if (!sameSchool(schools, x)) schools.push(x);
+      if (!same) await this.call("PUT", this.path(id), { id, name: p.name, created: p.created || "", schools, history: this.byId(p.history || []) });
+      else {
+        await this.call("PATCH", this.path(id), { schools });
+        if ((p.history || []).length) await this.call("PATCH", this.path(id, "history"), this.byId(p.history));
+        if (state.sel.profile === p.id) { state.sel.profile = id; rememberMe(); }
+      }
+      store.put(await this.one(id));
+    }
+    try { localStorage.setItem(UPLOADED_KEY, "1"); } catch (e) {}
+  },
+};
 const store = {
-  mode: "local",
+  mode: "local", offline: false,
   async init() {
+    if (CLOUD_DB) {
+      this.mode = "cloud";
+      await this.refresh();
+      if (this.offline) return toast("Couldn't reach the online profiles. Check your internet connection.");
+      try { await cloud.uploadOld(); } catch (e) { toast("Some profiles saved on this computer couldn't be added online yet."); }
+      return;
+    }
     if (location.protocol.startsWith("http")) {
       try {
         const r = await fetch("api/profiles", { cache: "no-store" });
@@ -983,6 +1127,10 @@ const store = {
     return prof;
   },
   async refresh() {
+    if (this.mode === "cloud") {
+      try { state.profiles = await cloud.list(); this.offline = false; } catch (e) { this.offline = true; }
+      return;
+    }
     if (this.mode !== "server") return;
     try { state.profiles = (await this.call("GET", "")).profiles || []; } catch (e) {}
   },
@@ -990,35 +1138,49 @@ const store = {
     name = name.replace(/\s+/g, " ").trim().slice(0, 80);
     if (!name) throw new Error("Please type your name.");
     if (this.mode === "server") return this.put(await this.call("POST", "", { name }));
+    if (this.mode === "cloud") state.profiles = await cloud.list(); // someone may have just added this name
     const same = state.profiles.find(p => p.name.toLowerCase() === name.toLowerCase());
     if (same) { const err = new Error(`There's already a profile called ${same.name}.`); err.data = { profile: same }; throw err; }
-    const p = { id: Math.random().toString(36).slice(2, 14), name, schools: [], history: [], created: new Date().toISOString().slice(0, 19) };
+    const p = { id: profileKey(), name, schools: [], history: [], created: new Date().toISOString().slice(0, 19) };
+    if (this.mode === "cloud") { await cloud.call("PUT", cloud.path(p.id), p); return this.put(p); }
     state.profiles.push(p); this.saveLocal(); return p;
   },
   async update(id, changes) {
     if (this.mode === "server") return this.put(await this.call("PUT", "/" + encodeURIComponent(id), changes));
+    if (this.mode === "cloud") { state.profiles = await cloud.list(); await cloud.one(id); }
     const p = profileById(id); if (!p) throw new Error("That profile no longer exists.");
     if ("name" in changes) {
       const name = changes.name.replace(/\s+/g, " ").trim().slice(0, 80);
       if (!name) throw new Error("Please type a name.");
       if (state.profiles.some(x => x !== p && x.name.toLowerCase() === name.toLowerCase())) throw new Error(`There's already a profile called ${name}.`);
-      p.name = name;
+      changes = { ...changes, name };
+      if (this.mode !== "cloud") p.name = name;
     }
+    if (this.mode === "cloud") { await cloud.call("PATCH", cloud.path(id), changes); return this.put(await cloud.one(id)); }
     if ("schools" in changes) p.schools = changes.schools;
     this.saveLocal(); return p;
   },
   async remove(id) {
     if (this.mode === "server") await this.call("DELETE", "/" + encodeURIComponent(id));
-    state.profiles = state.profiles.filter(p => p.id !== id); this.saveLocal();
+    if (this.mode === "cloud") await cloud.call("DELETE", cloud.path(id));
+    state.profiles = state.profiles.filter(p => p.id !== id);
+    if (this.mode !== "cloud") this.saveLocal();
   },
   async addHistory(id, entry) {
     if (this.mode === "server") return this.put(await this.call("POST", "/" + encodeURIComponent(id) + "/history", entry));
+    if (this.mode === "cloud") {
+      await cloud.one(id); // still there?
+      const hid = profileKey();
+      await cloud.call("PUT", cloud.path(id, "history", hid), { ...entry, id: hid, at: new Date().toISOString().slice(0, 19) });
+      return this.put(await cloud.one(id));
+    }
     const p = profileById(id); if (!p) throw new Error("That profile no longer exists.");
     p.history.unshift({ ...entry, id: Math.random().toString(36).slice(2, 14), at: new Date().toISOString().slice(0, 19) });
     this.saveLocal(); return p;
   },
   async removeHistory(id, hid) {
     if (this.mode === "server") return this.put(await this.call("DELETE", "/" + encodeURIComponent(id) + "/history/" + encodeURIComponent(hid)));
+    if (this.mode === "cloud") { await cloud.call("DELETE", cloud.path(id, "history", hid)); return this.put(await cloud.one(id)); }
     const p = profileById(id); p.history = p.history.filter(h => h.id !== hid); this.saveLocal(); return p;
   },
 };
@@ -1060,7 +1222,8 @@ function fmtDate(iso) {
 }
 function renderProfile() {
   const p = me();
-  $("storeNote").textContent = store.mode === "server" ? "Profiles are shared with everyone who uses this address." : "Profiles are saved in this browser only.";
+  $("storeNote").textContent = store.offline ? "Couldn't reach the online profiles. Check your internet connection."
+    : store.mode !== "local" ? "Profiles are shared with everyone who uses this address." : "Profiles are saved in this browser only.";
   const picking = location.hash !== "#profile";
   $("pfChooser").hidden = !picking; $("profileBody").hidden = picking || !p;
   const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
@@ -2481,6 +2644,15 @@ $("dataNoteBtn").addEventListener("click", async () => {
   openFile();
 });
 window.addEventListener("hashchange", setView);
+// back on this tab: pick up profiles other people have added or changed
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || store.mode !== "cloud" || !store.ready) return;
+  const before = JSON.stringify(state.profiles);
+  await store.refresh();
+  if (JSON.stringify(state.profiles) === before) return;
+  if (location.hash === "#profile" && !me()) return setView();
+  renderProjectSelectors(); renderProfile(); setTitles();
+});
 
 // ---------- start ----------
 loadSel();
@@ -2488,7 +2660,9 @@ if (!state.sel.cat) { state.sel.cat = "Painting"; state.sel.type = "Interior Roo
 try { state.sel.profile = localStorage.getItem(ME_KEY) || ""; } catch (e) {}
 renderAll();
 setView();
-store.init().then(() => {
+$("lockSite").hidden = !AUTH_KEY;
+$("lockSite").addEventListener("click", () => { auth.forget(); location.reload(); });
+auth.open().then(() => store.init()).then(() => {
   store.ready = true;
   if (!me()) { state.sel.profile = ""; }
   renderAll(); setView();
